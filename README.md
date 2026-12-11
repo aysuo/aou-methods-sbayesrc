@@ -166,7 +166,7 @@ are computed from public summary statistics and contain no participant data.
 | Ancestry, relatedness | All of Us v9 auxiliary files (`ancestry_preds.tsv`, `relatedness_flagged_samples.tsv`) | All of Us Data Use Agreement |
 
 
-## After class
+## If you want to continue after the workshop
 
 - Let your own chain run longer and watch it approach the full run:
   `CHAIN_LENGTH=1000 BURN_IN=300 WAIT=1 bash scripts/03_run_sbayesrc.sh`,
