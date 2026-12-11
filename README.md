@@ -11,7 +11,7 @@ anything leaves). Each step is one script:
 | Step | What it does | Script |
 |---|---|---|
 | 0 | Check tools and settings; copy in GCTB | `scripts/00_setup.sh` |
-| 1 | Copy the inputs to the VM: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the instructor's full-length weights | `scripts/01_fetch_inputs.sh` |
+| 1 | Copy the inputs to the VM: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, pre-obtained full-length weights | `scripts/01_fetch_inputs.sh` |
 | 2 | Turn the summary statistics into GCTB's `.ma` format, and QC them as the SBayesRC authors' `tidy()` does | `scripts/02_format_sumstats.sh` |
 | 3 | Run SBayesRC (impute, then a short MCMC chain) in the background | `scripts/03_run_sbayesrc.sh` |
 | 4 | Build the height phenotype from the CDR (BigQuery), while step 3 runs | `scripts/04_build_phenotype.sh` |
@@ -20,7 +20,7 @@ anything leaves). Each step is one script:
 | 7 | Check `results/`, write a manifest, archive the run to the workspace bucket | `scripts/07_save_run.sh` |
 
 `COMMANDS.txt` lists every command used in the lab, in order, with a note on
-each, to copy and paste from. `INSTRUCTOR.md` is the preparation checklist
+each, to copy and paste from. `WORKSHOP_PREP.md` is the preparation checklist
 (access, workspace, staging the inputs, rehearsal).
 
 Every script is written to be read: each step has a comment saying what it
