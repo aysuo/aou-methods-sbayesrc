@@ -66,10 +66,9 @@ cp config.example.sh config.sh
 nano config.sh
 ```
 
-Fill in the two values marked `FILL ME` (the instructor shows both; this is a
-new workspace, so they differ from Session 1's): `WORKSHOP_BUCKET` (Resources tab -> the Cloud
-Storage bucket -> its name, with `gs://` in front) and `BILLING_PROJECT`
-(Overview page -> Workspace details -> Google project). Save and exit nano:
+Fill in the two values marked `FILL ME` (this is a new workspace, so they differ from Session 1's): 
+`WORKSHOP_BUCKET` (Resources tab -> the Cloud Storage bucket -> its name, with `gs://` in front) 
+and `BILLING_PROJECT` (Overview page -> Workspace details -> Google project). Save and exit nano:
 `Ctrl-O`, `Enter`, `Ctrl-X` (or `Ctrl-X`, `Y`, `Enter`).
 
 **3. Run the steps**, one at a time:
