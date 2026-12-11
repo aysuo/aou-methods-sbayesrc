@@ -60,8 +60,8 @@ start a Terminal from the Launcher.
 **2. Get the code and fill in the settings.**
 
 ```bash
-git clone https://github.com/aysuo/aou-sbayesrc-lab.git
-cd aou-sbayesrc-lab
+git clone https://github.com/aysuo/aou-methods-sbayesrc.git
+cd aou-methods-sbayesrc
 cp config.example.sh config.sh
 nano config.sh
 ```
