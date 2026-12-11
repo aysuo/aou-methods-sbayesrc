@@ -1,0 +1,156 @@
+COMMANDS.txt -- every command used in Session 2, in order, to copy and paste from.
+================================================================================
+Lines starting with # are notes. This file is also online, so you can open it
+in a browser tab before you have cloned anything:
+  https://raw.githubusercontent.com/aysuo/aou-sbayesrc-lab/main/COMMANDS.txt
+
+Run one command at a time, in order, and wait for it to finish before the
+next. Do not paste a whole block at once. (Conventions as in Session 1:
+NAME=value before a command sets a setting for that command only; A | B sends
+what A prints into B.)
+
+
+-------------------------------------------------------------------------------
+STEP 0: get the code, fill in settings, copy in GCTB
+-------------------------------------------------------------------------------
+
+git clone https://github.com/aysuo/aou-sbayesrc-lab.git
+cd aou-sbayesrc-lab
+cp config.example.sh config.sh
+nano config.sh
+# Fill in WORKSHOP_BUCKET and BILLING_PROJECT (new workspace, so not
+# Session 1's values; the instructor shows them). Save and exit: Ctrl-O, Enter, Ctrl-X.
+
+source config.sh
+# Load the settings into this terminal so that $INPUTS etc. work when you type
+# them yourself. Repeat in every new terminal tab.
+
+bash scripts/00_setup.sh
+# Copies gctb into tools/, checks plink2, python3, gcloud, bq, disk, memory.
+# Last line should read: Setup check passed.
+
+
+-------------------------------------------------------------------------------
+STEP 1: copy the inputs to the VM
+-------------------------------------------------------------------------------
+
+bash scripts/01_fetch_inputs.sh
+# Summary statistics, LD reference, annotations, genotypes (all autosomes,
+# HapMap3 SNPs, 1 person in 10), full-length weights, ancestry, relatedness.
+
+ls lab_data/ukbEUR_HM3 | head
+# The LD reference: ldm.info, snp.info, and one block*.eigen.bin per LD block.
+
+head -n 3 lab_data/ukbEUR_HM3/snp.info
+# One line per SNP in the reference: chromosome, rsID, position, alleles,
+# allele frequency in the reference sample, which LD block it is in.
+
+
+-------------------------------------------------------------------------------
+STEP 2: summary statistics -> GCTB's .ma format
+-------------------------------------------------------------------------------
+
+zcat lab_data/GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz | head -n 3
+# The file as published: SNPID RSID CHR POS EFFECT_ALLELE OTHER_ALLELE
+# EFFECT_ALLELE_FREQ BETA SE P N. Look at the N column: it varies by SNP.
+
+bash scripts/02_format_sumstats.sh
+# Writes work/height.ma (SNP A1 A2 freq b se p N) and results/sumstats_qc.txt,
+# a table of how many SNPs each QC check removed.
+
+cat results/sumstats_qc.txt
+
+
+-------------------------------------------------------------------------------
+STEP 3: run SBayesRC (in the background)
+-------------------------------------------------------------------------------
+
+bash scripts/03_run_sbayesrc.sh
+# Starts GCTB: first --impute-summary (fill in SNPs the GWAS lacks), then
+# --sbayes RC with a short chain (300 iterations). Returns immediately.
+
+bash scripts/03_run_sbayesrc.sh status
+# Still running? Shows the last lines of work/sbayesrc_short.log.
+
+tail -f work/sbayesrc_short.log
+# Watch it live. Ctrl-C stops the WATCHING, not the job.
+
+
+-------------------------------------------------------------------------------
+STEP 4: build the height phenotype (while SBayesRC runs)
+-------------------------------------------------------------------------------
+
+bash scripts/04_build_phenotype.sh
+# Session 1's step 02: two BigQuery queries, cleaned into work/aou_pheno.tsv.
+
+
+-------------------------------------------------------------------------------
+STEP 5: look at the SBayesRC output; score the PGIs
+-------------------------------------------------------------------------------
+
+bash scripts/03_run_sbayesrc.sh status
+# "Finished: ..." means your short chain is done.
+
+head -n 3 work/height_sbrc_short.snpRes
+# One row per SNP: Name (rsID), A1 (effect allele), A1Effect (the PGI
+# weight), PIP (posterior inclusion probability), ...
+
+cat work/height_sbrc_short.parRes
+# Model parameters. hsq = SNP heritability.
+
+bash scripts/05_score_pgi.sh
+# Writes results/weights_summary.txt (your run vs the instructor's) and scores
+# all weight sets in one PLINK pass: work/aou_pgi.sscore.
+
+grep -E 'variants processed|skipped' work/aou_pgi.log
+# The match count: weights that found their SNP in the genotypes.
+
+
+-------------------------------------------------------------------------------
+STEP 6: how well does each PGI predict height, by genetic ancestry?
+-------------------------------------------------------------------------------
+
+bash scripts/06_evaluate.sh
+# Incremental R2 (beyond age, sex, 10 PCs) with 95% bootstrap intervals, for
+# each PGI and each ancestry group, unrelated people only.
+# Writes results/aou_pgi_evaluation.txt, .tsv, and aou_incr2_by_ancestry.png.
+
+# Open the figure: JupyterLab file browser -> results/ -> double-click the .png
+
+
+-------------------------------------------------------------------------------
+STEP 7: check, save, download, stop
+-------------------------------------------------------------------------------
+
+bash scripts/07_save_run.sh
+# Disclosure checks on results/, manifest, archive, copy to the bucket.
+
+cat results/disclosure_report.txt
+# "none found" twice is a pass.
+
+gcloud storage ls "$WORKSHOP_BUCKET/sbayesrc-lab/"
+# Confirm your archive is in the bucket before stopping the VM.
+
+# Download: JupyterLab file browser -> results/ -> right-click -> Download.
+# Only files in results/, after reading them.
+# Stop the VM: Apps tab -> your JupyterLab app -> Stop.
+
+
+-------------------------------------------------------------------------------
+AFTER CLASS: settings that change what the steps do
+-------------------------------------------------------------------------------
+
+CHAIN_LENGTH=1000 BURN_IN=300 WAIT=1 bash scripts/03_run_sbayesrc.sh
+# A longer chain, in the foreground. Then re-run steps 5 and 6.
+
+MIN_N_FRACTION=0 bash scripts/02_format_sumstats.sh
+# Keep SNPs with small N. Then steps 3, 5, 6: does it hurt?
+
+N_PCS=0 bash scripts/06_evaluate.sh
+# No genetic PCs in the regression.
+
+BOOT_REPS=500 bash scripts/06_evaluate.sh
+# Steadier confidence intervals.
+
+COUNTS=rounded bash scripts/06_evaluate.sh
+# Counts rounded to the nearest hundred, if the step-7 check finds a pair.

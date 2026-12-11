@@ -1,0 +1,16 @@
+# Your filled settings -- never committed (real workspace values stay local).
+config.sh
+# Downloaded real data and everything derived from it -- never committed.
+# lab_data/ holds copied-in inputs (genotypes, LD reference, ancestry files);
+# work/ holds person-level files and GCTB runs; results/ holds aggregate
+# outputs that are reviewed and downloaded by hand; runs/ holds archives.
+lab_data/
+work/
+results/
+runs/
+# Programs copied in by step 00 (binaries do not belong in git).
+tools/
+# Notebook autosaves (a saved notebook stores its outputs).
+.ipynb_checkpoints/
+# Python caches.
+__pycache__/
