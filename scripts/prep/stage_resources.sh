@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/stage_resources.sh -- INSTRUCTOR, once, before class.
+# prep/stage_resources.sh -- Run once, before class.
 #
 # Downloads the public inputs, checks them, and puts them in the workshop
 # bucket under $INPUTS (config.sh), where step 01 copies them from:
@@ -118,14 +118,13 @@ else
 fi
 
 # ---- Annotations, cut down to the LD reference's SNPs -------------------------------
-# The published file covers about 8 million SNPs (the authors' README).
+# The published file covers about 8 million SNPs.
 # SBayesRC looks up each SNP's annotations by SNP ID and ignores rows it
 # does not need, so keeping only the LD reference's SNPs changes nothing in
 # the analysis; it just makes a much smaller file for everyone to copy.
 # (In the SBayesRC R package, R/sbr_eigen.r: annotations are matched with
 # match(SNP IDs) and a SNP without a row gets 0 for every annotation, i.e.
-# only the intercept. GCTB is by the same authors; we assume it does the
-# same, which the rehearsal should confirm from GCTB's log.)
+# only the intercept.)
 if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
@@ -166,9 +165,8 @@ fi
 
 # ---- HapMap3 map (GRCh38 positions) -------------------------------------------------------
 # Uploaded unchanged. The genotype subset (prep/match_hm3_to_aou.R) reads
-# its pos_hg38 column, since All of Us positions are on GRCh38. Check now,
-# rather than in the overnight job, that the file has that column: this
-# prints its size and columns, and stops if pos_hg38 is missing.
+# its pos_hg38 column, since All of Us positions are on GRCh38. 
+# The figshare link may not work. If so, upload file manually. 
 if ! in_bucket "$INPUTS/hm3/map_hm3.rds"; then
   get "$HM3_MAP_URL" map_hm3.rds
   Rscript -e 'm <- readRDS(commandArgs(TRUE)[1]);
@@ -187,4 +185,3 @@ echo; echo "Staged under $INPUTS:"
 # download folder goes too: what is left is only the LD reference's snp.info.
 rm -rf "${dl:?}"
 echo "Done. Local downloads deleted; everything is in $INPUTS/."
-echo "Next (instructor): the genotype subset, INSTRUCTOR.md step 11."
