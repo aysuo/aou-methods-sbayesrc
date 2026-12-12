@@ -22,7 +22,8 @@
 # must be copied first (chromosome 1's file is several hundred GB).
 #
 # Before running:
-#   1. Rscript scripts/prep/make_hm3_list.R map.rds lab_data/hm3_hg38.tsv
+#   1. scripts/prep/stage_resources.sh, which puts LDpred2's HapMap3 map
+#      (map_hm3.rds) in the bucket; this script copies it from there
 #   2. a VM with 8+ CPUs, 500 GB disk, and AUTOSTOP OFF or longer than the
 #      job (reading through a mount looks idle to autostop).
 # Run (re-running skips chromosomes already built):
@@ -33,12 +34,16 @@
 # =============================================================================
 source "$(dirname "$0")/../common.sh"
 : "${INPUTS:?Set WORKSHOP_BUCKET in config.sh}"
-export HM3_LIST="${HM3_LIST:-lab_data/hm3_hg38.tsv}"
+export HM3_MAP="${HM3_MAP:-lab_data/map_hm3.rds}"
 GENO_SAMPLE_MOD="${GENO_SAMPLE_MOD:-10}"
 CHROMS="${CHROMS:-$(seq 1 22)}"
-if [[ ! -s "$HM3_LIST" ]]; then
-  echo "No $HM3_LIST. Run scripts/prep/make_hm3_list.R first (see the header)." >&2
-  exit 1
+if [[ ! -s "$HM3_MAP" ]]; then
+  echo "Copying the HapMap3 map from $INPUTS/hm3/ ..."
+  mkdir -p "$(dirname "$HM3_MAP")"
+  if ! gcloud "${gflags[@]}" storage cp "$INPUTS/hm3/map_hm3.rds" "$HM3_MAP"; then
+    echo "No HapMap3 map in the bucket. Run scripts/prep/stage_resources.sh first." >&2
+    exit 1
+  fi
 fi
 
 # ---- One chromosome at a time ---------------------------------------------------------
