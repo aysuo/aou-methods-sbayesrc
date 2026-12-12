@@ -82,7 +82,8 @@ get() {
 if ! in_bucket "$INPUTS/tools/gctb"; then
   get "$GCTB_URL"
   unzip -o -q "$dl/$(basename "$GCTB_URL")" -d "$dl/gctb"
-  gctb_bin=$(find "$dl/gctb" -type f -name gctb | head -n 1)
+  # -print -quit: print the first match and stop (no pipe to head; see below).
+  gctb_bin=$(find "$dl/gctb" -type f -name gctb -print -quit)
   chmod +x "$gctb_bin"
   "$gctb_bin" 2>&1 | head -n 5 || true      # its banner names the version
   gcloud "${gflags[@]}" storage cp "$gctb_bin" "$INPUTS/tools/gctb"
@@ -100,7 +101,10 @@ if ! in_bucket "$INPUTS/ld/$LD_NAME/snp.info"; then
   get "$LD_URL"
   unzip -o -q "$dl/$LD_NAME.zip" -d "$dl"
   # The zip holds one folder: ldm.info, snp.info, and one .eigen.bin file per block.
-  ls "$dl/$LD_NAME" | head -n 5
+  # A pipe into head needs "|| true": head quits after 5 lines while ls is
+  # still writing the other ~600 names, ls is stopped by a "broken pipe"
+  # signal, and with pipefail (common.sh) that would stop the whole script.
+  ls "$dl/$LD_NAME" | head -n 5 || true
   echo "SNPs: $(( $(wc -l < "$dl/$LD_NAME/snp.info") - 1 ))   blocks: $(ls "$dl/$LD_NAME" | grep -c eigen.bin)"
   gcloud "${gflags[@]}" storage cp -r "$dl/$LD_NAME" "$INPUTS/ld/"
   # Uploaded: delete the zip and the LD blocks. Keep snp.info, which the
@@ -125,7 +129,7 @@ fi
 if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
-  annot_txt=$(find "$dl/annot" -type f -name '*.txt' | head -n 1)
+  annot_txt=$(find "$dl/annot" -type f -name '*.txt' -print -quit)
   # awk reads two files in turn. While reading the FIRST (snp.info),
   # NR == FNR (the overall line number equals the line number within the
   # file): find the SNP-ID column in its header, then remember every ID in
@@ -176,7 +180,9 @@ if ! in_bucket "$INPUTS/hm3/map_hm3.rds"; then
 fi
 
 echo; echo "Staged under $INPUTS:"
-gcloud "${gflags[@]}" storage du -s -r "$INPUTS/" 2>/dev/null || gcloud "${gflags[@]}" storage ls -r "$INPUTS/" | head -n 30
+# (|| true at the end: the listing is for reading only, and a pipe into head
+# can fail as explained in the LD section; it must not stop the clean-up below.)
+{ gcloud "${gflags[@]}" storage du -s -r "$INPUTS/" 2>/dev/null || gcloud "${gflags[@]}" storage ls -r "$INPUTS/" | head -n 30; } || true
 # Everything is in the bucket now (the listing above), so the local
 # download folder goes too: what is left is only the LD reference's snp.info.
 rm -rf "${dl:?}"
