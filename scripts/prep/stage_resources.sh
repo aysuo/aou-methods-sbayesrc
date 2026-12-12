@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/stage_resources.sh -- Once, before class.
+# prep/stage_resources.sh -- Run once, before class.
 #
 # Downloads the public inputs, checks them, and puts them in the workshop
 # bucket under $INPUTS (config.sh), where step 01 copies them from:
@@ -24,6 +24,13 @@
 # Needs ~40 GB free disk while it runs (the full annotation file is large
 # before it is cut down). Each piece is skipped if it is already in the
 # bucket, so the script can be re-run after an interruption.
+#
+# Clean-up: each download, and everything unzipped from it, is deleted as
+# soon as that piece is in the bucket. Deleting comes AFTER the upload, and
+# the script stops at the first failing command (set -e in common.sh), so
+# a failed upload keeps its download and a re-run reuses it instead of
+# downloading again. When everything is staged, lab_data/prep_download/
+# itself is removed.
 #
 # IF THE VM CANNOT REACH THESE SITES (curl fails with a network error):
 # download the same files on your own computer and upload them to the
@@ -69,11 +76,13 @@ if ! in_bucket "$INPUTS/tools/gctb"; then
   chmod +x "$gctb_bin"
   "$gctb_bin" 2>&1 | head -n 5 || true      # its banner names the version
   gcloud "${gflags[@]}" storage cp "$gctb_bin" "$INPUTS/tools/gctb"
+  rm -rf "${dl:?}/gctb" "${dl:?}/$(basename "$GCTB_URL")"
 fi
 if ! in_bucket "$INPUTS/tools/plink2"; then
   get "$PLINK2_URL"
   unzip -o -q "$dl/$(basename "$PLINK2_URL")" -d "$dl/plink2"
   gcloud "${gflags[@]}" storage cp "$dl/plink2/plink2" "$INPUTS/tools/plink2"
+  rm -rf "${dl:?}/plink2" "${dl:?}/$(basename "$PLINK2_URL")"
 fi
 
 # ---- LD reference ------------------------------------------------------------------
@@ -84,6 +93,10 @@ if ! in_bucket "$INPUTS/ld/$LD_NAME/snp.info"; then
   ls "$dl/$LD_NAME" | head -n 5
   echo "SNPs: $(( $(wc -l < "$dl/$LD_NAME/snp.info") - 1 ))   blocks: $(ls "$dl/$LD_NAME" | grep -c eigen.bin)"
   gcloud "${gflags[@]}" storage cp -r "$dl/$LD_NAME" "$INPUTS/ld/"
+  # Uploaded: delete the zip and the LD blocks. Keep snp.info, which the
+  # annotation step below reads.
+  rm -f "${dl:?}/$LD_NAME.zip"
+  find "${dl:?}/$LD_NAME" -type f ! -name snp.info -delete
 else
   # The annotation step below needs snp.info locally.
   mkdir -p "$dl/$LD_NAME"
@@ -91,9 +104,13 @@ else
 fi
 
 # ---- Annotations, cut down to the LD reference's SNPs -------------------------------
-# The published file covers ~7 million SNPs. GCTB needs every LD-reference
-# SNP to be in it (extra SNPs are allowed), so we keep exactly those rows:
-# a much smaller file for everyone to copy.
+# The published file covers about 8 million SNPs (the authors' README).
+# SBayesRC looks up each SNP's annotations by SNP ID and ignores rows it
+# does not need, so keeping only the LD reference's SNPs changes nothing in
+# the analysis; it just makes a much smaller file for everyone to copy.
+# (In the SBayesRC R package, R/sbr_eigen.r: annotations are matched with
+# match(SNP IDs) and a SNP without a row gets 0 for every annotation, i.e.
+# only the intercept)
 if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
@@ -108,15 +125,20 @@ if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
        FNR == 1 { print; next }
        ($1 in want) && !($1 in seen) { seen[$1] = 1; print }' \
     "$dl/$LD_NAME/snp.info" "$annot_txt" > "$dl/annot_hm3.txt"
-  # GCTB needs an annotation row for EVERY LD-reference SNP: check.
+  # How many LD-reference SNPs have an annotation row? A SNP without one is
+  # not an error: SBayesRC gives it 0 for every annotation. But many missing
+  # SNPs would mean the wrong annotation file (or different SNP IDs), and
+  # the annotations would then do little: so report it, and warn if more
+  # than 1% are missing.
   n_ref=$(( $(wc -l < "$dl/$LD_NAME/snp.info") - 1 ))
   n_annot=$(( $(wc -l < "$dl/annot_hm3.txt") - 1 ))
-  echo "LD-reference SNPs: $n_ref   annotation rows kept: $n_annot   columns: $(head -n 1 "$dl/annot_hm3.txt" | wc -w)"
-  if (( n_annot != n_ref )); then
-    echo "Some LD-reference SNPs have no annotation row. Is this the annotation file that goes with $LD_NAME?" >&2
-    exit 1
+  echo "LD-reference SNPs: $n_ref   with an annotation row: $n_annot   columns: $(head -n 1 "$dl/annot_hm3.txt" | wc -w)"
+  if (( (n_ref - n_annot) * 100 > n_ref )); then
+    echo "WARNING: $((n_ref - n_annot)) LD-reference SNPs (over 1%) have no annotation row; they get" >&2
+    echo "all-zero annotations. Is this the annotation file that goes with $LD_NAME?" >&2
   fi
   gcloud "${gflags[@]}" storage cp "$dl/annot_hm3.txt" "$INPUTS/annot/annot_hm3.txt"
+  rm -rf "${dl:?}/annot" "${dl:?}/annot_baseline2.2.zip" "${dl:?}/annot_hm3.txt"
 fi
 
 # ---- Summary statistics ----------------------------------------------------------------
@@ -124,9 +146,13 @@ if ! in_bucket "$INPUTS/sumstats/$SUMSTATS_FILE"; then
   get "$SUMSTATS_URL"
   zcat "$dl/$SUMSTATS_FILE" | head -n 3 || true
   gcloud "${gflags[@]}" storage cp "$dl/$SUMSTATS_FILE" "$INPUTS/sumstats/"
+  rm -f "${dl:?}/$SUMSTATS_FILE"
 fi
 
 echo; echo "Staged under $INPUTS:"
 gcloud "${gflags[@]}" storage du -s -r "$INPUTS/" 2>/dev/null || gcloud "${gflags[@]}" storage ls -r "$INPUTS/" | head -n 30
-echo "Done. Delete the local downloads when finished:  rm -rf $dl"
+# Everything is in the bucket now (the listing above), so the local
+# download folder goes too: what is left is only the LD reference's snp.info.
+rm -rf "${dl:?}"
+echo "Done. Local downloads deleted; everything is in $INPUTS/."
 echo "Next (instructor): the genotype subset, INSTRUCTOR.md step 11."
