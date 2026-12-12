@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/stage_resources.sh -- Run once, before class.
+# prep/stage_resources.sh -- INSTRUCTOR, once, before class.
 #
 # Downloads the public inputs, checks them, and puts them in the workshop
 # bucket under $INPUTS (config.sh), where step 01 copies them from:
@@ -11,8 +11,8 @@
 #   $INPUTS/annot/annot_hm3.txt        BaselineLD v2.2 annotations, cut down
 #                                      to the LD reference's SNPs
 #   $INPUTS/sumstats/GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz
-#   $INPUTS/hm3/hm3_hg38.tsv           HapMap3 SNPs with GRCh38 positions, for
-#                                      the genotype subset (prep/make_genome_subset.sh)
+#   $INPUTS/hm3/map_hm3.rds            LDpred2's HapMap3 map (GRCh38 positions in
+#                                      pos_hg38), for the genotype subset
 #
 # Sources (cite them on the slides and in the README):
 #   GCTB / SBayesRC: Zheng et al. (2024) Nat Genet 56:767-777,
@@ -114,13 +114,14 @@ else
 fi
 
 # ---- Annotations, cut down to the LD reference's SNPs -------------------------------
-# The published file covers about 8 million SNPs.
+# The published file covers about 8 million SNPs (the authors' README).
 # SBayesRC looks up each SNP's annotations by SNP ID and ignores rows it
 # does not need, so keeping only the LD reference's SNPs changes nothing in
 # the analysis; it just makes a much smaller file for everyone to copy.
 # (In the SBayesRC R package, R/sbr_eigen.r: annotations are matched with
 # match(SNP IDs) and a SNP without a row gets 0 for every annotation, i.e.
-# only the intercept. 
+# only the intercept. GCTB is by the same authors; we assume it does the
+# same, which the rehearsal should confirm from GCTB's log.)
 if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
@@ -159,17 +160,19 @@ if ! in_bucket "$INPUTS/sumstats/$SUMSTATS_FILE"; then
   rm -f "${dl:?}/$SUMSTATS_FILE"
 fi
 
-# ---- HapMap3 list with GRCh38 positions --------------------------------------------------
-# All of Us positions are on GRCh38. LDpred2's HapMap3 map has a pos_hg38
-# column; scripts/prep/make_hm3_list.R keeps rsID, chromosome, GRCh38
-# position and the two alleles, and stops if pos_hg38 is missing. The list
-# is what prep/make_genome_subset.sh matches the All of Us variants against.
-if ! in_bucket "$INPUTS/hm3/hm3_hg38.tsv"; then
+# ---- HapMap3 map (GRCh38 positions) -------------------------------------------------------
+# Uploaded unchanged. The genotype subset (prep/match_hm3_to_aou.R) reads
+# its pos_hg38 column, since All of Us positions are on GRCh38. Check now,
+# rather than in the overnight job, that the file has that column: this
+# prints its size and columns, and stops if pos_hg38 is missing.
+if ! in_bucket "$INPUTS/hm3/map_hm3.rds"; then
   get "$HM3_MAP_URL" map_hm3.rds
-  Rscript scripts/prep/make_hm3_list.R "$dl/map_hm3.rds" "$dl/hm3_hg38.tsv"
-  head -n 3 "$dl/hm3_hg38.tsv"
-  gcloud "${gflags[@]}" storage cp "$dl/hm3_hg38.tsv" "$INPUTS/hm3/hm3_hg38.tsv"
-  rm -f "${dl:?}/map_hm3.rds" "${dl:?}/hm3_hg38.tsv"
+  Rscript -e 'm <- readRDS(commandArgs(TRUE)[1]);
+              cat("HapMap3 map:", nrow(m), "variants; columns:", names(m), "\n");
+              if (!"pos_hg38" %in% names(m)) stop("no pos_hg38 column: not the map with GRCh38 positions")' \
+    "$dl/map_hm3.rds"
+  gcloud "${gflags[@]}" storage cp "$dl/map_hm3.rds" "$INPUTS/hm3/map_hm3.rds"
+  rm -f "${dl:?}/map_hm3.rds"
 fi
 
 echo; echo "Staged under $INPUTS:"
