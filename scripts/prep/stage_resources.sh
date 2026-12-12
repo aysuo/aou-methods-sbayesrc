@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/stage_resources.sh -- INSTRUCTOR, once, before class.
+# prep/stage_resources.sh -- Once, before class.
 #
 # Downloads the public inputs, checks them, and puts them in the workshop
 # bucket under $INPUTS (config.sh), where step 01 copies them from:
