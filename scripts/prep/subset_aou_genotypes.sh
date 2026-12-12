@@ -5,17 +5,18 @@
 # sample of people, variants named by rsID.
 #
 # Session 1's script, reused. In Session 2 it is run once per chromosome
-# by scripts/prep/make_genome_subset.sh (INSTRUCTOR, before class), with
+# by scripts/prep/make_genome_subset.sh (before class), with
 # HM3_MAP pointing at LDpred2's HapMap3 map (map_hm3.rds) and
 # SAMPLE_MOD set to the workshop's 1-in-N sample.
 #
 # Why this exists: All of Us publishes its genotypes as one huge file set
 # per chromosome (the "ACAF threshold" callset: every variant that passed
-# an allele-frequency filter, for every sequenced person). It does not
-# publish a HapMap3 subset. Most PGI weights are for HapMap3 variants and
-# are keyed by rsID, and All of Us variants are named chr:pos:ref:alt. So
-# a PGI project on All of Us starts with exactly this step: keep the
-# variants you need, rename them so they match the weights.
+# an allele-frequency filter, for every sequenced person), which would take
+# a long time to read. We are only using HapMap3 SNPs here, so that is not
+# necessary. Also, the SBayesRC weights have rsID's since that is what the 
+# LD reference data use. All of Us variants are named chr:pos:ref:alt. So
+# in this step, we keep only variants we need, and rename them so they match 
+# the weights.
 #
 # Inputs (settings from config.sh, each can be overridden for one run):
 #   CHROM         which chromosome (22)
@@ -33,7 +34,7 @@
 #                 everyone; 10 = about 1 in 10). The same rule the
 #                 phenotype query uses, so the two cover the same people.
 #
-# Output: lab_data/chr${CHROM}_hm3.bed / .bim / .fam
+# Output: lab_data/chr${CHROM}_hm3.pgen / .pvar / .psam (PLINK 2 format)
 #
 # Steps, in order (each is marked below):
 #   a. find All of Us's files for this chromosome
@@ -183,31 +184,37 @@ fi
 #   --new-id-max-allele-len 1000       do not refuse long indel alleles
 #   --extract FILE                     keep only the variants listed
 #   --keep FILE                        keep only the people listed
-#   --make-bed                         write PLINK 1 files (.bed/.bim/.fam)
+#   --make-pgen                        write PLINK 2 files (.pgen/.pvar/.psam):
+#                                      the format the merge and step 05 use,
+#                                      so there is no conversion on the way
+#                                      (All of Us has hard calls only, so the
+#                                      older .bed format would also lose
+#                                      nothing; it would just add a step)
 #   --out PREFIX                       name for the output files
 echo "PLINK subset started $(date +%H:%M:%S)"
 if [[ "$ACAF_FORMAT" == pgen ]]; then
   p2 --pgen "$geno_file" --pvar "$tmp/acaf.pvar" --psam "$tmp/acaf.psam" \
      --set-all-var-ids 'chr@:#:$r:$a' --new-id-max-allele-len 1000 \
      --extract "$tmp/extract.txt" --keep "$tmp/keep.txt" \
-     --make-bed --out "$tmp/hm3_aouids"
+     --make-pgen --out "$tmp/hm3_aouids"
 else
   p2 --bed "$geno_file" --bim "$tmp/acaf.bim" --fam "$tmp/acaf.fam" \
      --set-all-var-ids 'chr@:#:$r:$a' --new-id-max-allele-len 1000 \
      --extract "$tmp/extract.txt" --keep "$tmp/keep.txt" \
-     --make-bed --out "$tmp/hm3_aouids"
+     --make-pgen --out "$tmp/hm3_aouids"
 fi
 
 # ---- g. PLINK: rename the variants to rsIDs ---------------------------------
 #   --update-name FILE   two columns per line: old ID, new ID
-# After this the .bim carries rsIDs, so an rsID-keyed weights file matches.
-p2 --bfile "$tmp/hm3_aouids" --update-name "$tmp/rename.txt" \
-   --make-bed --out "$out_prefix"
+# After this the .pvar carries rsIDs, so an rsID-keyed weights file matches.
+p2 --pfile "$tmp/hm3_aouids" --update-name "$tmp/rename.txt" \
+   --make-pgen --out "$out_prefix"
 echo "PLINK finished $(date +%H:%M:%S)"
 
 # ---- h. clean up -------------------------------------------------------------
 # Remove the large copy (if one was made) and the intermediate file set.
 # The three small lists stay in $tmp so you can look at them.
 rm -f "$tmp/acaf.$geno_ext" "$tmp"/hm3_aouids.*
-echo "Wrote $out_prefix.bed/.bim/.fam: $(wc -l < "$out_prefix.bim") variants."
-head -n 2 "$out_prefix.bim"
+# grep -vc '^#': count the lines that are not header lines (variants).
+echo "Wrote $out_prefix.pgen/.pvar/.psam: $(grep -vc '^#' "$out_prefix.pvar") variants."
+grep -m 3 -v '^##' "$out_prefix.pvar"        # the header and the first two variants
