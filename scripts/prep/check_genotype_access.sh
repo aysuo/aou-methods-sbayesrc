@@ -10,8 +10,9 @@
 #      (Cloud Storage FUSE), which would let plink2 read it in place.
 #
 # Run:  bash scripts/prep/check_genotype_access.sh
-# Then, if a mounted folder is found, time an in-place build:
-#   time ACAF_DIR=<that folder> CHROMS=22 bash scripts/prep/make_genome_subset.sh
+# Then, if a mounted folder is found, time an in-place build (the genotype
+# job finds the mounted folder itself):
+#   time CHROMS=22 bash scripts/prep/make_genome_subset.sh
 # =============================================================================
 source "$(dirname "$0")/../common.sh"
 set +e
@@ -39,7 +40,7 @@ for d in ~/workspace/*/v9/wgs/short_read/snpindel/acaf_threshold/pgen; do
 done
 if [[ -z "$hits" ]]; then
   echo "   Not at the usual path; searching ~/workspace (can take several minutes) ..."
-  hits=$(find -L ~/workspace -maxdepth 9 -type d -path '*acaf_threshold/pgen' 2>/dev/null | head -n 3)
+  hits=$(find -L ~/workspace -maxdepth 9 -type d -path '*acaf_threshold/pgen' 2>/dev/null | head -n 3 || true)
 fi
 if [[ -n "$hits" ]]; then
   echo "   Found mounted ACAF PGEN folder(s):"; sed 's/^/     /' <<<"$hits"
