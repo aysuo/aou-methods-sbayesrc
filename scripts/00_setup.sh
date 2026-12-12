@@ -76,7 +76,7 @@ done
 #   df -h .    free disk space where we are
 #   free -g    memory, in GB
 df -h .
-free -g | head -n 2
+free -g | head -n 2 || true
 avail_gb=$(df -BG --output=avail . | tail -n 1 | tr -dc '0-9')
 if (( avail_gb < 40 )); then
   echo "Only ${avail_gb} GB free on this disk; today needs about 40. Recreate the app with a 100 GB disk." >&2
