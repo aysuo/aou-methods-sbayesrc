@@ -6,7 +6,7 @@
 #
 # Session 1's script, reused. In Session 2 it is run once per chromosome
 # by scripts/prep/make_genome_subset.sh (INSTRUCTOR, before class), with
-# HM3_LIST pointing at the genome-wide list from prep/make_hm3_list.R and
+# HM3_MAP pointing at LDpred2's HapMap3 map (map_hm3.rds) and
 # SAMPLE_MOD set to the workshop's 1-in-N sample.
 #
 # Why this exists: All of Us publishes its genotypes as one huge file set
@@ -26,13 +26,12 @@
 #                 the bucket is mounted (the file is read in place, and only
 #                 the parts PLINK needs are fetched). Empty = the standard
 #                 gs:// folder for ACAF_FORMAT.
-#   HM3_LIST      a local HapMap3 variant list (rsid, chr, pos, a1, a2;
-#                 GRCh38 positions). If unset, the repository's own
-#                 data/hm3_chr22_hg38.tsv is used; for a chromosome with
-#                 no list in data/, one is copied from HM3_LIST_URI.
+#   HM3_MAP       LDpred2's HapMap3 map, map_hm3.rds (GRCh38 positions in
+#                 its pos_hg38 column). Default lab_data/map_hm3.rds, which
+#                 prep/make_genome_subset.sh copies from the workshop bucket.
 #   SAMPLE_MOD    keep people whose ID divides evenly by this (1 =
-#                 everyone, the default; 10 = about 1 in 10). The same rule step 02 uses for
-#                 the phenotype, so the two files cover the same people.
+#                 everyone; 10 = about 1 in 10). The same rule the
+#                 phenotype query uses, so the two cover the same people.
 #
 # Output: lab_data/chr${CHROM}_hm3.bed / .bim / .fam
 #
@@ -40,7 +39,7 @@
 #   a. find All of Us's files for this chromosome
 #   b. copy the two small text files (variants, people)
 #   c. match the HapMap3 list against the variant file: which All of Us
-#      variants to keep, and what rsID each gets (scripts/prep/make_hm3_lists.R)
+#      variants to keep, and what rsID each gets (scripts/prep/match_hm3_to_aou.R)
 #   d. the people to keep (the 1-in-N rule)
 #   e. the genotype file itself: copy it, or read it where it is
 #   f. PLINK: keep the listed variants and people, write PLINK 1 files
@@ -75,21 +74,15 @@ tmp=lab_data/aou_tmp                 # scratch folder for the pieces
 rm -rf "$tmp"
 mkdir -p lab_data "$tmp"
 
-# ---- The HapMap3 list ------------------------------------------------------
-# Public reference data (rsID, chromosome, GRCh38 position, two alleles);
-# no participant data. The repository carries the chromosome-22 list in
-# data/ (source: README, "Where the genotypes come from"). For another
-# chromosome, name a file with HM3_LIST or a gs:// address with HM3_LIST_URI.
-if [[ -z "${HM3_LIST:-}" ]]; then
-  HM3_LIST="data/hm3_chr${CHROM}_hg38.tsv"
-  if [[ ! -s "$HM3_LIST" ]]; then         # -s: exists and is not empty
-    HM3_LIST=lab_data/hm3_hg38.tsv
-    : "${HM3_LIST_URI:?No data/hm3_chr${CHROM}_hg38.tsv. Set HM3_LIST to a local list, or HM3_LIST_URI}"
-    echo "Copying the HapMap3 list from $HM3_LIST_URI ..."
-    gcloud "${gflags[@]}" storage cp "$HM3_LIST_URI" "$HM3_LIST"
-  fi
+# ---- The HapMap3 map ------------------------------------------------------
+# Public reference data: LDpred2's map_hm3.rds (rsID, chromosome, GRCh38
+# position, two alleles); no participant data. prep/make_genome_subset.sh
+# copies it from the workshop bucket into lab_data/ before calling this.
+HM3_MAP="${HM3_MAP:-lab_data/map_hm3.rds}"
+if [[ ! -s "$HM3_MAP" ]]; then             # -s: exists and is not empty
+  echo "No $HM3_MAP. Run this through scripts/prep/make_genome_subset.sh." >&2
+  exit 1
 fi
-head -n 2 "$HM3_LIST"                       # always look at a file before using it
 
 # ---- a. find All of Us's files for this chromosome -------------------------
 # The file names have differed between releases (chr22.pgen in one,
@@ -152,7 +145,7 @@ awk -F'\t' -v OFS='\t' '!/^##/ { print $1, $2, $3, $4, $5; if (++n == 3) exit }'
 #                 the HapMap3 list
 #   rename.txt    two columns: that ID, and the rsID it becomes
 #   keep.txt      the person IDs to keep (the 1-in-N rule)
-Rscript scripts/prep/make_hm3_lists.R "$HM3_LIST" "$tmp/acaf.$var_ext" \
+Rscript scripts/prep/match_hm3_to_aou.R "$HM3_MAP" "$tmp/acaf.$var_ext" \
   "$tmp/acaf.$sample_ext" "$CHROM" "$SAMPLE_MOD" "$tmp"
 
 # ---- e. the genotype file --------------------------------------------------
