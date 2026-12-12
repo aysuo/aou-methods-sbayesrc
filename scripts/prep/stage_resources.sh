@@ -11,12 +11,16 @@
 #   $INPUTS/annot/annot_hm3.txt        BaselineLD v2.2 annotations, cut down
 #                                      to the LD reference's SNPs
 #   $INPUTS/sumstats/GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz
+#   $INPUTS/hm3/hm3_hg38.tsv           HapMap3 SNPs with GRCh38 positions, for
+#                                      the genotype subset (prep/make_genome_subset.sh)
 #
 # Sources (cite them on the slides and in the README):
 #   GCTB / SBayesRC: Zheng et al. (2024) Nat Genet 56:767-777,
 #     doi:10.1038/s41588-024-01704-y; https://gctbhub.cloud.edu.au/software/gctb/
 #   Height GWAS: Yengo et al. (2022) Nature 610:704-712,
 #     doi:10.1038/s41586-022-05275-y; GIANT consortium data files page.
+#   HapMap3 map: LDpred2's map_hm3.rds (Prive et al.), figshare file
+#     36360900, as linked in https://privefl.github.io/bigsnpr/articles/LDpred2
 #
 # Run on a Workbench VM (JupyterLab terminal), from the repo root, after
 # filling in config.sh:
@@ -49,6 +53,7 @@ SBRC=https://gctbhub.cloud.edu.au/data/SBayesRC/resources/v2.0
 LD_URL=$SBRC/LD/HapMap3/$LD_NAME.zip
 ANNOT_URL=$SBRC/Annotation/annot_baseline2.2.zip
 SUMSTATS_URL=https://giant-consortium.web.broadinstitute.org/images/f/f7/GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz
+HM3_MAP_URL=https://figshare.com/ndownloader/files/36360900
 
 dl=prep_download        # a temporary folder in the repo; removed at the end
 mkdir -p "$dl"
@@ -56,11 +61,13 @@ mkdir -p "$dl"
 # in_bucket PATH: true if PATH exists in the bucket (ls succeeds quietly).
 in_bucket() { gcloud "${gflags[@]}" storage ls "$1" >/dev/null 2>&1; }
 
-# get URL: download URL into $dl/ (or copy it from $INPUTS/download/ with
-# FROM_BUCKET=1), unless it is already there.
+# get URL [NAME]: download URL into $dl/NAME (or copy it from
+# $INPUTS/download/NAME with FROM_BUCKET=1), unless it is already there.
+# NAME defaults to the last part of the URL; give it when the URL does not
+# end in a file name (figshare's links end in a number).
 get() {
   local url="$1" name
-  name=$(basename "$url")
+  name="${2:-$(basename "$url")}"
   if [[ -s "$dl/$name" ]]; then return 0; fi
   echo "Downloading $name ..."
   if [[ "${FROM_BUCKET:-}" == 1 ]]; then
@@ -107,13 +114,13 @@ else
 fi
 
 # ---- Annotations, cut down to the LD reference's SNPs -------------------------------
-# The published file covers about 8 million SNPs (the authors' README).
+# The published file covers about 8 million SNPs.
 # SBayesRC looks up each SNP's annotations by SNP ID and ignores rows it
 # does not need, so keeping only the LD reference's SNPs changes nothing in
 # the analysis; it just makes a much smaller file for everyone to copy.
 # (In the SBayesRC R package, R/sbr_eigen.r: annotations are matched with
 # match(SNP IDs) and a SNP without a row gets 0 for every annotation, i.e.
-# only the intercept.
+# only the intercept. 
 if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
@@ -150,6 +157,19 @@ if ! in_bucket "$INPUTS/sumstats/$SUMSTATS_FILE"; then
   zcat "$dl/$SUMSTATS_FILE" | head -n 3 || true
   gcloud "${gflags[@]}" storage cp "$dl/$SUMSTATS_FILE" "$INPUTS/sumstats/"
   rm -f "${dl:?}/$SUMSTATS_FILE"
+fi
+
+# ---- HapMap3 list with GRCh38 positions --------------------------------------------------
+# All of Us positions are on GRCh38. LDpred2's HapMap3 map has a pos_hg38
+# column; scripts/prep/make_hm3_list.R keeps rsID, chromosome, GRCh38
+# position and the two alleles, and stops if pos_hg38 is missing. The list
+# is what prep/make_genome_subset.sh matches the All of Us variants against.
+if ! in_bucket "$INPUTS/hm3/hm3_hg38.tsv"; then
+  get "$HM3_MAP_URL" map_hm3.rds
+  Rscript scripts/prep/make_hm3_list.R "$dl/map_hm3.rds" "$dl/hm3_hg38.tsv"
+  head -n 3 "$dl/hm3_hg38.tsv"
+  gcloud "${gflags[@]}" storage cp "$dl/hm3_hg38.tsv" "$INPUTS/hm3/hm3_hg38.tsv"
+  rm -f "${dl:?}/map_hm3.rds" "${dl:?}/hm3_hg38.tsv"
 fi
 
 echo; echo "Staged under $INPUTS:"
