@@ -97,7 +97,9 @@ fi
 # grep -E finds lines matching a pattern. Read this one as: "chr22." at
 # the start of the name or after a dot or slash, then the extension, then
 # optionally .zst, then the end of the line ($).
-var_file=$(grep -E "(^|[/.])chr${CHROM}\.${var_ext}(\.zst)?$" <<<"$listing" | head -n 1)
+# (|| true: if nothing matches, grep fails; without it the script would stop
+# here silently instead of printing the message below.)
+var_file=$(grep -E "(^|[/.])chr${CHROM}\.${var_ext}(\.zst)?$" <<<"$listing" | head -n 1 || true)
 if [[ -z "$var_file" ]]; then
   echo "No chr${CHROM}.${var_ext} file found in $ACAF_DIR" >&2
   exit 1
