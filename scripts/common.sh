@@ -50,7 +50,11 @@ if [[ -x tools/plink2 ]] && ! command -v "$PLINK2" >/dev/null; then PLINK2="$PWD
 #   work/      PERSON-LEVEL files and GCTB runs. Stay in the workspace.
 #   results/   AGGREGATE outputs only (tables, figures). The only files that
 #              may be downloaded, after step 07's check and your own review.
-mkdir -p lab_data work results
+# A script that uses none of them (scripts/prep/stage_resources.sh) sets
+# NO_LAB_FOLDERS=1 before loading this file, so they are not made for nothing.
+if [[ "${NO_LAB_FOLDERS:-}" != 1 ]]; then
+  mkdir -p lab_data work results
+fi
 
 # ---- Shortcuts for the two programs ----------------------------------------
 # A bash FUNCTION is a named block of commands. "$@" means "all the
