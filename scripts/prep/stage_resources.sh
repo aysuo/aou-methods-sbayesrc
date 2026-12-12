@@ -29,7 +29,7 @@
 # soon as that piece is in the bucket. Deleting comes AFTER the upload, and
 # the script stops at the first failing command (set -e in common.sh), so
 # a failed upload keeps its download and a re-run reuses it instead of
-# downloading again. When everything is staged, lab_data/prep_download/
+# downloading again. When everything is staged, prep_download/
 # itself is removed.
 #
 # IF THE VM CANNOT REACH THESE SITES (curl fails with a network error):
@@ -37,6 +37,9 @@
 # workspace bucket with the Workbench's upload button, into
 # $INPUTS/download/, then run this script with FROM_BUCKET=1.
 # =============================================================================
+# This script only downloads and uploads: it needs none of the lab's
+# folders (lab_data/, work/, results/), so it asks common.sh not to make them.
+NO_LAB_FOLDERS=1
 source "$(dirname "$0")/../common.sh"
 : "${INPUTS:?Set WORKSHOP_BUCKET in config.sh}"
 
@@ -47,7 +50,7 @@ LD_URL=$SBRC/LD/HapMap3/$LD_NAME.zip
 ANNOT_URL=$SBRC/Annotation/annot_baseline2.2.zip
 SUMSTATS_URL=https://giant-consortium.web.broadinstitute.org/images/f/f7/GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz
 
-dl=lab_data/prep_download
+dl=prep_download        # a temporary folder in the repo; removed at the end
 mkdir -p "$dl"
 
 # in_bucket PATH: true if PATH exists in the bucket (ls succeeds quietly).
@@ -110,7 +113,7 @@ fi
 # the analysis; it just makes a much smaller file for everyone to copy.
 # (In the SBayesRC R package, R/sbr_eigen.r: annotations are matched with
 # match(SNP IDs) and a SNP without a row gets 0 for every annotation, i.e.
-# only the intercept)
+# only the intercept.
 if ! in_bucket "$INPUTS/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
