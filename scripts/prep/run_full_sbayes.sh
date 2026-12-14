@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/run_full_sbayes.sh -- INSTRUCTOR, once, before class.
+# prep/run_full_sbayes.sh -- Run once, before class.
 #
 # The two full-length runs participants score in step 05:
 #   height_sbrc_full   SBayesRC, GCTB's default chain (3000 iterations,
