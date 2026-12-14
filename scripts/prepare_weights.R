@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # prepare_weights.R -- look at the SBayesRC output, then line up the weight
-# sets for scoring.
+# sets for making PGIs.
 #
 # Run by 05_score_pgi.sh. Reads up to three GCTB runs:
 #   sbayesrc_full    $INPUTS/weights_full/height_sbrc_full.*    (instructor; 3000 iterations)
@@ -130,7 +130,7 @@ for (i in seq_along(names_run)) for (j in seq_along(names_run)) {
                         cor(a[ok], b[ok]), format(sum(ok), big.mark = ",")))
 }
 
-# ---- Which annotations mattered (instructor's full run) ---------------------------------
+# ---- Which annotations mattered (full run) ---------------------------------
 # GCTB writes per-annotation results to files next to .snpRes; the exact
 # file names and columns differ between versions, so this looks for any
 # file with "nrich" in its name and shows its top rows by the Mean column.
