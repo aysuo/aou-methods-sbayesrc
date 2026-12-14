@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/stage_resources.sh -- INSTRUCTOR, once, before class.
+# prep/stage_resources.sh -- Run once, before class.
 #
 # Downloads the public inputs, checks them, and uploads them into the
 # workshop bucket (WORKSHOP_BUCKET in config.sh, a gs:// address), in the
@@ -144,8 +144,7 @@ fi
 # the analysis; it just makes a much smaller file for everyone to copy.
 # (In the SBayesRC R package, R/sbr_eigen.r: annotations are matched with
 # match(SNP IDs) and a SNP without a row gets 0 for every annotation, i.e.
-# only the intercept. GCTB is by the same authors; we assume it does the
-# same, which the rehearsal should confirm from GCTB's log.)
+# only the intercept.)
 if ! in_bucket "$dest/annot/annot_hm3.txt"; then
   get "$ANNOT_URL"
   unzip -o -q "$dl/annot_baseline2.2.zip" -d "$dl/annot"
