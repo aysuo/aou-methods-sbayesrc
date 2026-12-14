@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/time_run.sh -- INSTRUCTOR rehearsal: run steps 00-07 in order on the
+# prep/time_run.sh -- Rehearsal: run steps 00-07 in order on the
 # real platform and record how long each takes. (Session 1's tool, with
 # today's steps.) Step 03 runs in the foreground here (WAIT=1), so its time
 # is the SBayesRC time; in class it runs in the background during step 04.
