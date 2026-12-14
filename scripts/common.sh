@@ -30,7 +30,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # ---- Load your settings ----------------------------------------------------
 if [[ ! -f config.sh ]]; then
   echo 'No config.sh yet. Run:  cp config.example.sh config.sh' >&2
-  echo 'then open config.sh and fill in the values your instructor projects.' >&2
+  echo 'then open config.sh and fill in the provided values.' >&2
   exit 1
 fi
 source config.sh
@@ -43,7 +43,7 @@ source scripts/analysis_settings.sh
 # If step 00 put a copy of a program in tools/, use that copy. (-x: the
 # file exists and can be run.)
 if [[ -x tools/gctb ]]; then GCTB="$PWD/tools/gctb"; fi
-if [[ -x tools/plink2 ]] && ! command -v "$PLINK2" >/dev/null; then PLINK2="$PWD/tools/plink2"; fi
+if [[ -x tools/plink2 ]]; then PLINK2="$PWD/tools/plink2"; fi
 
 # ---- Output folders --------------------------------------------------------
 #   work/      PERSON-LEVEL files and GCTB runs. Stay in the workspace.
