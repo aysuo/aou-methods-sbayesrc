@@ -6,12 +6,10 @@
 # GCTB reads the "COJO .ma" format: one line per SNP, eight columns,
 #     SNP  A1  A2  freq  b  se  p  N
 # (rsID, effect allele, other allele, effect-allele frequency, per-allele
-# effect, its standard error, p-value, per-SNP sample size). Every GWAS
-# consortium publishes its own layout, so the first job with any summary
-# statistics is this conversion. scripts/format_sumstats.R does it, then
-# QCs the result exactly as the SBayesRC authors' own tidy() step does
-# (same checks, same order, same default thresholds). Each check is
-# reported with the number of SNPs it removes:
+# effect, its standard error, p-value, per-SNP sample size). This script does
+# the conversion, then QCs the result exactly as the SBayesRC authors' own 
+# tidy() step does (same checks, same order, same default thresholds). 
+# Each check is reported with the number of SNPs it removes:
 #
 #   1. invalid rows: a missing number, or a p-value outside 0-1
 #   2. SNPs not in the LD reference
@@ -45,7 +43,3 @@ echo
 head -n 3 work/height.ma
 printf '\nNext: bash scripts/03_run_sbayesrc.sh\n'
 
-# TRY IT (after class): how many SNPs does each check remove if you loosen it?
-#     N_SD_RANGE=100 bash scripts/02_format_sumstats.sh
-# Then think about what SBayesRC would do with SNPs whose N is a sixth of
-# everyone else's (see the third line of the summary statistics file).
