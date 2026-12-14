@@ -61,7 +61,7 @@ GCTB="$PWD/tools/gctb"
 "$GCTB" 2>&1 | grep -m 1 -i 'version' || true
 
 # Same for plink2
-if [[ ! -x tools/gctb ]]; then
+if [[ ! -x tools/plink2 ]]; then
   echo "Copying plink2 from $INPUTS/tools/ ..."
   cp "$INPUTS/tools/plink2" tools/plink2
   chmod +x tools/plink2
