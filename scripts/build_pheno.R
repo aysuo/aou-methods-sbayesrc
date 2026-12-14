@@ -36,12 +36,7 @@
 #      weight: "tall for your group" is the meaningful scale); over the
 #      whole sample otherwise (blood pressure, lipids).
 #
-# New to data.table? It is an R package for large tables. Two forms carry
-# this file:
-#     dt[, .(new = f(x)), by = person_id]   one row per person: f() applied
-#                                           to each person's rows
-#     dt[condition]                          the rows where condition is TRUE
-#
+
 # Printing rule: participant counts go through count_text() in
 # scripts/counts.R: exact by default, rounded to the nearest hundred with
 # COUNTS=rounded, and <=20 for a count of 1-20 either way.
