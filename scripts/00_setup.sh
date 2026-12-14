@@ -6,8 +6,8 @@
 # What it does:
 #   1. checks that the two FILL ME settings are filled in, and that the
 #      workshop bucket's inputs folder is mounted on this VM;
-#   2. copies gctb (and plink2, if this VM does not have it) from the
-#      workshop bucket into tools/, so everyone runs the same version;
+#   2. copies gctb and plink2 from the workshop bucket into tools/, so 
+#      everyone runs the same version;
 #   3. checks R (and installs its data.table package if missing) and bq;
 #   4. checks disk space and memory.
 # If something is missing, it stops HERE with a message that says what to
@@ -45,13 +45,10 @@ fi
 echo "Workshop inputs (read in place): $INPUTS"
 
 # ---- 2. The programs ---------------------------------------------------------
-# GCTB is not part of the All of Us VM image. The instructor put one tested
-# copy (version 2.5.5, Linux) in the workshop bucket; we copy it into tools/
-# and make it runnable (chmod +x). (A program cannot be run from the
-# mounted bucket itself: files there are not marked as runnable, and that
-# cannot be changed on the mount.) Same program, same version, for
-# everyone: two GCTB versions on one project is a classic source of small,
-# silent differences in output.
+# GCTB is not part of the All of Us VM image. I put one copy (version 2.5.5, Linux)
+# in the workshop bucket; we copy it into tools/ and make it runnable (chmod +x). 
+# (A program cannot be run from the # mounted bucket itself: files there are not 
+# marked as runnable, and that cannot be changed on the mount.) 
 mkdir -p tools
 if [[ ! -x tools/gctb ]]; then
   echo "Copying gctb from $INPUTS/tools/ ..."
@@ -63,14 +60,13 @@ GCTB="$PWD/tools/gctb"
 # the line that names the version.
 "$GCTB" 2>&1 | grep -m 1 -i 'version' || true
 
-# PLINK 2 is usually on the image already (Session 1 used it). If not, the
-# instructor's copy is in the bucket too.
-if ! command -v "$PLINK2" >/dev/null; then
-  echo "plink2 not on this VM; copying it from $INPUTS/tools/ ..."
+# Same for plink2
+if [[ ! -x tools/gctb ]]; then
+  echo "Copying plink2 from $INPUTS/tools/ ..."
   cp "$INPUTS/tools/plink2" tools/plink2
   chmod +x tools/plink2
-  PLINK2="$PWD/tools/plink2"
 fi
+PLINK2="$PWD/tools/plink2"
 "$PLINK2" --version
 
 # ---- 3. R and BigQuery -------------------------------------------------------
