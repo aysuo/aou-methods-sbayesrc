@@ -1,0 +1,22 @@
+# Your filled settings -- never committed (real workspace values stay local).
+config.sh
+# Real data and everything derived from it -- never committed.
+# work/ holds person-level files and GCTB runs; results/ holds aggregate
+# outputs that are reviewed and downloaded by hand; runs/ holds archives.
+work/
+results/
+runs/
+# Instructor prep: downloads of scripts/prep/stage_resources.sh (removed
+# when it finishes) and the per-chromosome genotype files.
+prep_download/
+prep_work/
+# Copied-in inputs of an earlier version of the lab (they are now read in
+# the mounted bucket); still ignored in case an old copy is on a VM.
+lab_data/
+# Programs copied in by step 00 (binaries do not belong in git).
+tools/
+# Notebook autosaves (a saved notebook stores its outputs).
+.ipynb_checkpoints/
+# R session files.
+.Rhistory
+.RData

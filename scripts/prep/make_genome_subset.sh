@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# =============================================================================
+# prep/make_genome_subset.sh -- INSTRUCTOR, once, before class. The longest
+# prep job: plan for it to run overnight.
+#
+# Builds the genotype file set participants score in step 05, and posts it:
+#     $INPUTS/genotypes/hm3_autosomes.pgen / .pvar / .psam
+# = All of Us v9 srWGS genotypes (ACAF threshold callset), HapMap3 variants
+#   only, chromosomes 1-22, variants named by rsID, 1 person in
+#   GENO_SAMPLE_MOD (default 10: about 50,000 people).
+#
+# Why 1 in 10: the full cohort at ~1 million variants is ~130 GB in PLINK 1
+# format; scoring reads the whole file, which would take too long in class.
+# One in ten keeps thousands of people in every large ancestry group, enough
+# for the step-06 comparison, at about a tenth of the size.
+#
+# How: Session 1's scripts/prep/subset_aou_genotypes.sh, once per
+# chromosome, then one PLINK 2 merge. Each chromosome reads only the
+# HapMap3 variants out of All of Us's file, in the mounted dataset
+# (ACAF_DIR in config.sh): the mount fetches only the parts PLINK reads.
+# The per-chromosome files are built in prep_work/ on the VM's disk; the
+# merged set is then uploaded into the workshop bucket (gcloud, to the
+# gs:// address in WORKSHOP_BUCKET).
+#
+# Before running:
+#   1. scripts/prep/stage_resources.sh, which puts LDpred2's HapMap3 map
+#      (map_hm3.rds) in the bucket; this script reads it there
+#   2. a VM with 8+ CPUs, 200 GB disk, and AUTOSTOP OFF or longer than the
+#      job (reading through a mount looks idle to autostop).
+# Test on one chromosome first, and time it:
+#     time CHROMS=22 bash scripts/prep/make_genome_subset.sh
+# Then all 22 (re-running skips chromosomes already built):
+#     bash scripts/prep/make_genome_subset.sh
+# =============================================================================
+source "$(dirname "$0")/../common.sh"
+: "${WORKSHOP_BUCKET:?Set WORKSHOP_BUCKET in config.sh}"
+GENO_SAMPLE_MOD="${GENO_SAMPLE_MOD:-10}"
+CHROMS="${CHROMS:-$(seq 1 22)}"
+mkdir -p prep_work
+if [[ ! -d "$ACAF_DIR" ]]; then
+  echo "No folder $ACAF_DIR: check ACAF_DIR in config.sh." >&2
+  exit 1
+fi
+echo "Reading All of Us genotypes in: $ACAF_DIR"
+
+# ---- One chromosome at a time ---------------------------------------------------------
+for c in $CHROMS; do
+  if [[ -s "prep_work/chr${c}_hm3.pgen" ]]; then
+    echo "chr$c: already built, skipping."
+    continue
+  fi
+  echo "===== chr$c  (started $(date +%H:%M:%S))"
+  CHROM=$c SAMPLE_MOD=$GENO_SAMPLE_MOD bash scripts/prep/subset_aou_genotypes.sh
+done
+
+# ---- Merge, only when all 22 are there -------------------------------------------------
+missing=""
+for c in $(seq 1 22); do
+  [[ -s "prep_work/chr${c}_hm3.pgen" ]] || missing="$missing $c"
+done
+if [[ -n "$missing" ]]; then
+  echo "Not merging yet; chromosomes still to build:$missing"
+  exit 0
+fi
+# --pmerge-list FILE pfile   merge the PLINK 2 file sets named in FILE (one
+#                            prefix per line) into one .pgen/.pvar/.psam set
+#                            at --out. Every chromosome has the same people
+#                            (the same keep list), so this only stacks the
+#                            chromosomes' variants.
+for c in $(seq 1 22); do echo "prep_work/chr${c}_hm3"; done > prep_work/merge_list.txt
+p2 --pmerge-list prep_work/merge_list.txt pfile --out "prep_work/$GENO_STEM"
+echo "Variants: $(grep -vc '^#' "prep_work/$GENO_STEM.pvar")"
+
+# Upload into the workshop bucket, then list what is there.
+dest="${WORKSHOP_BUCKET%/}/sbayesrc_workshop/genotypes/"
+gcloud "${gflags[@]}" storage cp "prep_work/$GENO_STEM".{pgen,pvar,psam} "$dest"
+gcloud "${gflags[@]}" storage ls -l "$dest"
+echo "Done. prep_work/ can now be deleted:  rm -r prep_work"
