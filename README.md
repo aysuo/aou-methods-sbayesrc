@@ -11,11 +11,11 @@ anything leaves). Each step is one script:
 | Step | What it does | Script |
 |---|---|---|
 | 0 | Check tools and settings; copy in GCTB | `scripts/00_setup.sh` |
-| 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the instructor's full-length weights. Nothing is copied: every step reads them where they are, in the buckets mounted on your VM | `scripts/01_check_inputs.sh` |
+| 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the pre-run full-length weights. Nothing is copied: every step reads them where they are, in the buckets mounted on your VM | `scripts/01_check_inputs.sh` |
 | 2 | Turn the summary statistics into GCTB's `.ma` format, and QC them as the SBayesRC authors' `tidy()` does | `scripts/02_format_sumstats.sh` |
 | 3 | Run SBayesRC (impute, then a short MCMC chain) in the background | `scripts/03_run_sbayesrc.sh` |
 | 4 | Build the height phenotype from the CDR (BigQuery), while step 3 runs | `scripts/04_build_phenotype.sh` |
-| 5 | Inspect the SBayesRC output; score three PGIs on All of Us genotypes | `scripts/05_score_pgi.sh` |
+| 5 | Inspect the SBayesRC output; make three PGIs on All of Us genotypes | `scripts/05_score_pgi.sh` |
 | 6 | Incremental R² of each PGI, by genetic-ancestry group, unrelated people | `scripts/06_evaluate.sh` |
 | 7 | Check `results/`, write a manifest, archive the run (kept on your VM) | `scripts/07_save_run.sh` |
 
@@ -52,8 +52,8 @@ individual-level data:
    of having an effect, and of having a large one.
 
 It fits all SNPs jointly by MCMC. The output is one weight per SNP. All of
-Us data enter only at steps 4-6: we score the weights on All of Us
-genotypes and measure how much height variance the PGI explains.
+Us data enter only at steps 4-6: we make PGIs for All of Us participants
+and measure how much height variance the PGI explains.
 
 ## Quick start (on your All of Us Workbench VM)
 
@@ -68,8 +68,8 @@ start a Terminal from the Launcher.
 **2. Get the code and fill in the settings.**
 
 ```bash
-git clone https://github.com/aysuo/aou-sbayesrc-lab.git
-cd aou-sbayesrc-lab
+git clone https://github.com/aysuo/aou-methods-sbayesrc.git
+cd aou-methods-sbayesrc
 cp config.example.sh config.sh
 nano config.sh
 ```
@@ -103,7 +103,7 @@ bash scripts/07_save_run.sh
 ```
 
 If your short SBayesRC chain has not finished when you reach step 5, step 5
-scores the instructor's two runs and says so; re-run steps 5 and 6 when it
+makes PGIs using pre-obtained weights and says so; re-run steps 5 and 6 when it
 has.
 
 When you finish, stop the app (Apps tab -> your app -> Stop).
@@ -114,8 +114,8 @@ Step 5 scores up to three sets of weights in one pass:
 
 | PGI | Weights | What it shows |
 |---|---|---|
-| `sbayesrc_full` | SBayesRC, 3000 iterations (instructor) | the method as published |
-| `sbayesr_full` | SBayesR: same LD reference and chain, **no annotations** (instructor) | what the annotations add |
+| `sbayesrc_full` | SBayesRC, 3000 iterations (pre-run) | the method as published |
+| `sbayesr_full` | SBayesR: same LD reference and chain, **no annotations** (pre-run) | what the annotations add |
 | `sbayesrc_short` | SBayesRC, your 300-iteration chain | what a too-short MCMC chain costs |
 
 Step 6 reports, for each PGI and each genetic-ancestry group, the
@@ -128,7 +128,7 @@ lowest in `afr`.
 
 | Folder | Contents | Leaves the Workbench? |
 |---|---|---|
-| `work/` | person-level files (phenotype, PGI scores) and your GCTB run | No |
+| `work/` | person-level files (phenotype, PGIs) and your GCTB run | No |
 | `results/` | aggregate tables and figures | Yes, after step 7's check passes and you review each file |
 | `runs/` | archive of each run (stays on your VM) | No |
 | `tools/` | the GCTB program copied in by step 0 | No |
@@ -167,11 +167,7 @@ are computed from public summary statistics and contain no participant data.
 | Genotypes | All of Us v9 srWGS ACAF threshold callset, HapMap3 subset, 1 person in 10 (`scripts/prep/make_genome_subset.sh`) | All of Us Data Use Agreement |
 | Ancestry, relatedness | All of Us v9 auxiliary files (`ancestry_preds.tsv`, `relatedness_flagged_samples.tsv`) | All of Us Data Use Agreement |
 
-The GWAS summary statistics include UK Biobank, and so does the LD
-reference sample. That is fine: what matters is that the LD reference
-matches the GWAS population, and here it does.
-
-## After class
+## After session
 
 - Let your own chain run longer and watch it approach the full run:
   `CHAIN_LENGTH=1000 BURN_IN=300 WAIT=1 bash scripts/03_run_sbayesrc.sh`,
