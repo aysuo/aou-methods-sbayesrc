@@ -2,16 +2,14 @@
 # =============================================================================
 # 03_run_sbayesrc.sh -- run SBayesRC with GCTB, in the background.
 #
-# SBayesRC in four sentences. A GWAS gives each SNP's MARGINAL effect: its
-# association with height on its own, which also carries the effects of
-# every SNP in LD with it. SBayesRC estimates JOINT effects (each SNP's
-# effect given all the others) from those marginal effects plus the LD
-# correlations, fitting all ~1 million SNPs at once. Its prior says most
-# SNPs have no effect and the rest come from one of four normal
-# distributions (tiny, small, medium, large), and the 96 functional
-# ANNOTATIONS shift each SNP's chances of being in each group: a
-# non-synonymous or evolutionarily conserved SNP is a priori more likely
-# to matter. The joint effects are the PGI weights.
+# A GWAS gives each SNP's MARGINAL effect: its association with height on 
+# its own, which also carries the effects of every SNP in LD with it. 
+# SBayesRC estimates JOINT effects (each SNP's effect given all the others) 
+# from those marginal effects plus LD. Its prior says most SNPs have no effect 
+# and the rest come from one of four normal distributions (tiny, small, medium, 
+# large), and the 96 functional ANNOTATIONS shift each SNP's chances of being 
+# in each group: a non-synonymous or evolutionarily conserved SNP is a priori 
+# more likely to matter. The joint effects are the PGI weights.
 #
 # Two GCTB commands:
 #   1. --impute-summary   fill in summary statistics for LD-reference SNPs
@@ -25,8 +23,8 @@
 #                           .parRes   model parameters, incl. SNP
 #                                     heritability (hsq)
 #
-# The chain is SHORT today (CHAIN_LENGTH=300 in scripts/analysis_settings.sh; GCTB's default
-# is 3000) so that it finishes in class. Step 05 scores the instructor's
+# The chain is SHORT today (CHAIN_LENGTH=300 in scripts/analysis_settings.sh; GCTB's 
+# default is 3000) so that it finishes in class. Step 05 uses the pre-obtained
 # full-length run and compares it with yours.
 #
 # Three ways to run this script:
@@ -120,8 +118,3 @@ under 50% and no browser is connected, and GCTB uses 4 of the 8 CPUs.
 Next: bash scripts/04_build_phenotype.sh
 MSG
 
-# TRY IT (after class): the full-length run, as the instructor ran it
-# (about 50 minutes; set autostop to 2 hours first):
-#     CHAIN_LENGTH=3000 BURN_IN=1000 WAIT=1 bash scripts/03_run_sbayesrc.sh
-# And SBayesR, the same model WITHOUT annotations: copy the "run" block's
-# second command, drop --annot, and write --sbayes R.
