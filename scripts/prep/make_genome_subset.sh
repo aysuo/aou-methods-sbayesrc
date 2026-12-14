@@ -31,6 +31,12 @@
 #     time CHROMS=22 bash scripts/prep/make_genome_subset.sh
 # Then all 22 (re-running skips chromosomes already built):
 #     bash scripts/prep/make_genome_subset.sh
+#
+# Two checks keep it from redoing work:
+#   * if the merged genotypes are already in the bucket, it stops at once
+#     (to build them again anyway: FORCE=1 bash scripts/prep/make_genome_subset.sh)
+#   * a chromosome already built in prep_work/ is skipped, but only if it is
+#     complete (see built() below)
 # =============================================================================
 source "$(dirname "$0")/../common.sh"
 : "${WORKSHOP_BUCKET:?Set WORKSHOP_BUCKET in config.sh}"
@@ -41,11 +47,33 @@ if [[ ! -d "$ACAF_DIR" ]]; then
   echo "No folder $ACAF_DIR: check ACAF_DIR in config.sh." >&2
   exit 1
 fi
+
+# ---- Already in the bucket? -----------------------------------------------------------
+# Looked up through the bucket's mounted folder ($INPUTS). If the merged
+# genotypes are there, there is nothing to do, unless FORCE=1.
+if [[ -e "$INPUTS/genotypes/$GENO_STEM.pgen" && "${FORCE:-}" != 1 ]]; then
+  echo "The genotypes are already in the bucket:"
+  ls -lh "$INPUTS/genotypes/"
+  echo "Nothing to do. To build them again anyway:"
+  echo "  FORCE=1 bash scripts/prep/make_genome_subset.sh"
+  exit 0
+fi
 echo "Reading All of Us genotypes in: $ACAF_DIR"
+
+# built C: true if chromosome C is already complete in prep_work/: its three
+# files exist and PLINK can read the whole .pgen (--validate checks every
+# variant record). PLINK writes the .pgen last, so a run stopped while
+# writing leaves a .pgen that is cut short; --validate fails on it, and the
+# chromosome is built again.
+built() {
+  local f="prep_work/chr$1_hm3"
+  [[ -s "$f.pgen" && -s "$f.pvar" && -s "$f.psam" ]] &&
+    "$PLINK2" --pfile "$f" --validate --out prep_work/validate >/dev/null 2>&1
+}
 
 # ---- One chromosome at a time ---------------------------------------------------------
 for c in $CHROMS; do
-  if [[ -s "prep_work/chr${c}_hm3.pgen" ]]; then
+  if built "$c"; then
     echo "chr$c: already built, skipping."
     continue
   fi
@@ -56,7 +84,7 @@ done
 # ---- Merge, only when all 22 are there -------------------------------------------------
 missing=""
 for c in $(seq 1 22); do
-  [[ -s "prep_work/chr${c}_hm3.pgen" ]] || missing="$missing $c"
+  built "$c" || missing="$missing $c"
 done
 if [[ -n "$missing" ]]; then
   echo "Not merging yet; chromosomes still to build:$missing"
