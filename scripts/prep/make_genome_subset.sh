@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# prep/make_genome_subset.sh -- INSTRUCTOR, once, before class. The longest
+# prep/make_genome_subset.sh -- Run once, before class. The longest
 # prep job: plan for it to run overnight.
 #
 # Builds the genotype file set participants score in step 05, and posts it:
