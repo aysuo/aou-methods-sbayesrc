@@ -28,9 +28,7 @@
 #      wrong frequency, a mis-scaled SE) fails this.
 # The thresholds come from scripts/analysis_settings.sh.
 #
-# Every row removed is counted under the check that removed it. A QC table
-# like the one this prints belongs in the methods section of any PGI paper:
-# it is how a reader knows what went into the score.
+# Every row removed is counted under the check that removed it.
 #
 # These are SNP counts, not participant counts, so the disclosure rules do
 # not apply to them.
