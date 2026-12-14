@@ -4,13 +4,13 @@
 #
 # SBayesRC needs no individual-level data at all: it works from GWAS
 # SUMMARY STATISTICS plus an LD REFERENCE plus functional ANNOTATIONS, all
-# public. The All of Us data come in only when we score the PGI and test it.
+# public. The All of Us data come in only when we make the PGI and test it.
 #
 # Nothing is copied. The Workbench shows the workspace's buckets as folders
 # under ~/workspace/ ("mounted"), and the steps read the files there.
 #
-# In the workshop bucket ($INPUTS; the instructor staged these, and
-# INSTRUCTOR.md says how each was made):
+# In the workshop bucket ($INPUTS; I staged these, and WORKSHOP_PREP.md says 
+# how each was made):
 #   sumstats/GIANT_HEIGHT_..._EUR.gz   height GWAS summary statistics (public)
 #   ld/ukbEUR_HM3/                     the LD reference: for each of ~600
 #                                      blocks of the genome, the eigen-
@@ -22,7 +22,7 @@
 #                                      All of Us genotypes: HapMap3 SNPs on
 #                                      chromosomes 1-22, named by rsID, 1
 #                                      person in 10
-#   weights_full/                      the instructor's full-length runs
+#   weights_full/                      the pre-obtained full-length runs
 #                                      (3000 iterations): SBayesRC, and SBayesR
 #                                      (the same model without annotations)
 #
