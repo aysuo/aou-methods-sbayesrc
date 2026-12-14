@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 05_score_pgi.sh -- look at the SBayesRC weights, then score them on All of
+# 05_score_pgi.sh -- look at the SBayesRC weights, then make PGIs with All of
 # Us genotypes: one PGI per person per weight set.
 #
 # Session 1 scored one chromosome with published weights. Today the weights
@@ -22,7 +22,7 @@ fi
 # ---- 1. Look at the weights; write one merged weight file -------------------------
 Rscript scripts/prepare_weights.R
 
-# ---- 2. Score ----------------------------------------------------------------------
+# ---- 2. PGI ----------------------------------------------------------------------
 # How many weight columns are there? The header names them after SNP and A1,
 # so: (number of header fields) - 2. awk's NF is the field count of a line.
 n_scores=$(head -n 1 work/weights_merged.tsv | awk '{ print NF - 2 }')
@@ -31,7 +31,7 @@ n_scores=$(head -n 1 work/weights_merged.tsv | awk '{ print NF - 2 }')
 #                           allele in column 2 ...
 #   header-read             ... and the first line names the columns
 #   --score-col-nums 3-N    ... and the weights are in columns 3 to N:
-#                           one score per column, all in one pass
+#                           one PGI per column, all in one pass
 #   cols=+scoresums         also report each person's SUM, not only the
 #                           average per allele
 #   list-variants           write the variants actually used (provenance)
@@ -49,6 +49,3 @@ echo "Weight file rows: $(( $(wc -l < work/weights_merged.tsv) - 1 ))"
 echo "Wrote work/aou_pgi.sscore (one row per person: person-level, stays in work/)."
 printf 'Next: bash scripts/06_evaluate.sh\n'
 
-# Worth knowing: PLINK fills a missing genotype with the variant's average
-# allele count. Fine at the low missingness of the All of Us WGS calls;
-# a published analysis states it.
