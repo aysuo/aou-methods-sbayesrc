@@ -9,11 +9,12 @@
 #
 # Why this exists: All of Us publishes its genotypes as one huge file set
 # per chromosome (the "ACAF threshold" callset: every variant that passed
-# an allele-frequency filter, for every sequenced person). It does not
-# publish a HapMap3 subset. Most PGI weights are for HapMap3 variants and
-# are keyed by rsID, and All of Us variants are named chr:pos:ref. So a PGI
-# project on All of Us starts with exactly this step: keep the variants
-# you need, rename them so they match the weights.
+# an allele-frequency filter, for every sequenced person), which will take 
+# a long time to read. We do not need to all variants for this workshop, 
+# our PGI weights are for HapMap3 variants. Moreover, The SNP id's in SBayesRC 
+# output are rsID (since rsID's are used in the LD reference data, 
+# and All of Us variants are named chr:pos:ref. So here we subset the data to 
+# HapMap3 and 1-in-N individuals, and convert the SNP id's to rsID.
 #
 # Inputs (settings from config.sh, each can be overridden for one run):
 #   CHROM         which chromosome (22)
