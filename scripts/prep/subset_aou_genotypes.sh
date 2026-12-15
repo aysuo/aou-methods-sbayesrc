@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
 # subset_aou_genotypes.sh -- from All of Us's whole-genome files, make a
-# small PLINK file set: one chromosome, HapMap3 variants only, a 1-in-N
-# sample of people, variants named by rsID.
+# small PLINK file set: one chromosome, HapMap3 variants only, the chosen
+# people, variants named by rsID.
 #
 # Session 1's script, reused. In Session 2 it is run once per chromosome
 # by scripts/prep/make_genome_subset.sh (INSTRUCTOR, before class).
@@ -14,7 +14,7 @@
 # our PGI weights are for HapMap3 variants. Moreover, The SNP id's in SBayesRC 
 # output are rsID (since rsID's are used in the LD reference data, 
 # and All of Us variants are named chr:pos:ref. So here we subset the data to 
-# HapMap3 and 1-in-N individuals, and convert the SNP id's to rsID.
+# HapMap3 and the chosen individuals, and convert the SNP id's to rsID.
 #
 # Inputs (settings from config.sh, each can be overridden for one run):
 #   CHROM         which chromosome (22)
@@ -25,9 +25,8 @@
 #                 ACAF_DIR must be the plink_bed folder)
 #   HM3_MAP       LDpred2's HapMap3 map, map_hm3.rds (GRCh38 positions in
 #                 its pos_hg38 column), as staged in the workshop bucket
-#   SAMPLE_MOD    keep people whose ID divides evenly by this (1 =
-#                 everyone; 10 = about 1 in 10). The same rule the
-#                 phenotype query uses, so the two cover the same people.
+#   KEEP_FILE     the people to keep, one ID per line (made by
+#                 scripts/prep/choose_people.R, run by make_genome_subset.sh)
 #
 # Output: prep_work/chr${CHROM}_hm3.pgen / .pvar / .psam (PLINK 2 format)
 #
@@ -45,6 +44,7 @@ source "$(dirname "$0")/../common.sh"
 CHROM="${CHROM:-22}"
 ACAF_FORMAT="${ACAF_FORMAT:-pgen}"
 HM3_MAP="${HM3_MAP:-$INPUTS/hm3/map_hm3.rds}"
+KEEP_FILE="${KEEP_FILE:-prep_work/keep.txt}"
 # The two formats use different file extensions and a different PLINK flag
 # to load them. Setting them once here keeps every command below free of
 # if/else. (case is bash's "which of these values is it".)
@@ -62,6 +62,10 @@ mkdir -p "$tmp"
 
 if [[ ! -s "$HM3_MAP" ]]; then             # -s: exists and is not empty
   echo "No $HM3_MAP. Run scripts/prep/stage_resources.sh first." >&2
+  exit 1
+fi
+if [[ ! -s "$KEEP_FILE" ]]; then
+  echo "No $KEEP_FILE. Run scripts/prep/make_genome_subset.sh, which makes it." >&2
   exit 1
 fi
 
@@ -93,16 +97,14 @@ ls -lh "$geno_path" "$var_path" "$sample_path"
 head -n 1 "$sample_path"
 awk -F'\t' -v OFS='\t' '!/^##/ { print $1, $2, $3, $4, $5; if (++n == 3) exit }' "$var_path"
 
-# ---- b. the lists: which variants, which names, which people ----------------
+# ---- b. the lists: which variants, and their names --------------------------
 # An R script does the matching (it is easier to read than the same
-# logic in awk). It writes four files into $tmp:
+# logic in awk). It writes three files into $tmp:
 #   positions.txt the positions of the HapMap3 matches (for PLINK pass 1)
 #   extract.txt   the IDs (chr22:pos:REF:ALT) of the matched variants, as
 #                 they are named after multiallelic records are split
 #   rename.txt    two columns: that ID, and the rsID it becomes
-#   keep.txt      the person IDs to keep (the 1-in-N rule)
-Rscript scripts/prep/match_hm3_to_aou.R "$HM3_MAP" "$var_path" \
-  "$sample_path" "$CHROM" "$SAMPLE_MOD" "$tmp"
+Rscript scripts/prep/match_hm3_to_aou.R "$HM3_MAP" "$var_path" "$CHROM" "$tmp"
 
 # ---- c. PLINK: keep the HapMap3 positions and people; split; select --------
 # PLINK 2 is told each of the three input files by name (--pgen/--pvar/--psam,
@@ -139,7 +141,7 @@ Rscript scripts/prep/match_hm3_to_aou.R "$HM3_MAP" "$var_path" \
 # step 05 use, so there is no conversion on the way.
 echo "PLINK subset started $(date +%H:%M:%S)"
 p2 "${load[0]}" "$geno_path" "${load[1]}" "$var_path" "${load[2]}" "$sample_path" \
-   --extract bed1 "$tmp/positions.txt" --keep "$tmp/keep.txt" \
+   --extract bed1 "$tmp/positions.txt" --keep "$KEEP_FILE" \
    --set-all-var-ids 'chr@:#:$r:$a' --new-id-max-allele-len 1000 \
    --make-pgen multiallelics=- --out "$tmp/hm3_positions"
 p2 --pfile "$tmp/hm3_positions" --extract "$tmp/extract.txt" \
