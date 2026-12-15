@@ -67,22 +67,13 @@ the top what it needs and how long it takes.
    per-chromosome files in `prep_work/`. 8+ CPUs, 200 GB disk, **autostop
    off** (reading through the mount looks idle). It is resumable:
    re-running skips finished chromosomes. Output, uploaded to the bucket:
-   `genotypes/hm3_autosomes.{pgen,pvar,psam}`, ~1 million variants, 1
-   person in 10. Write down the variant count and the file sizes. Then
-   `rm -r prep_work`.
-
-   **Then make it smaller** (minutes, not overnight). Step 05 copies the
-   genotype file to every VM and scores it, both in proportion to the
-   number of people; at 1 in 10 (~9 GB) scoring took 5 minutes from a
-   copy (and 2.5 hours through the mount, hence the copy). This keeps
-   every person in the afr, eas, mid and sas groups, 1 European in 40 of
-   All of Us (~5,000), and leaves out the `amr` group, which the workshop
-   does not analyse (All of Us rules):
-   ```bash
-   bash scripts/prep/thin_genotypes.sh
-   ```
-   It prints each group's size before and after, and replaces the file in
-   the bucket. Write down the new size, and re-time step 05.
+   `genotypes/hm3_autosomes.{pgen,pvar,psam}`, ~1 million variants, up to
+   3,000 unrelated people from each ancestry group (afr, amr, eas, eur,
+   mid, sas), chosen at random once at the start
+   (`scripts/prep/choose_people.R`, which prints each group's numbers).
+   Write down the variant count and the file sizes, and re-time step 05.
+   Then `rm -r prep_work`. If a genotype file is already in the bucket,
+   rebuild with `FORCE=1 bash scripts/prep/make_genome_subset.sh`.
    
 9. **The full-length weights.**
     ```bash
