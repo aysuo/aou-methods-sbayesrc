@@ -1,14 +1,13 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # match_hm3_to_aou.R -- find the HapMap3 SNPs among one chromosome's All of
-# Us variants, and pick the people to keep. Writes three small text files
-# for PLINK.
+# Us variants. Writes three small text files for PLINK.
 #
 # Run by scripts/prep/subset_aou_genotypes.sh, once per chromosome. Usage:
-#     Rscript scripts/prep/match_hm3_to_aou.R HM3_MAP VARIANTS SAMPLES CHROM SAMPLE_MOD OUT_DIR
+#     Rscript scripts/prep/match_hm3_to_aou.R HM3_MAP VARIANTS CHROM OUT_DIR
 # for example
 #     Rscript scripts/prep/match_hm3_to_aou.R map_hm3.rds \
-#         acaf.pvar acaf.psam 22 10 prep_work/aou_tmp
+#         acaf.pvar 22 prep_work/aou_tmp
 #
 # Inputs
 #   HM3_MAP     LDpred2's HapMap3 map, map_hm3.rds (Prive et al.; figshare
@@ -20,10 +19,7 @@
 #   VARIANTS    All of Us's variant file for one chromosome: a .pvar
 #               (columns #CHROM POS ID REF ALT, after any ## comment lines)
 #               or a .bim (columns chr id cM pos a1 a2, no header)
-#   SAMPLES     All of Us's sample file: a .psam (header line starts with #,
-#               has an IID column) or a .fam (no header; IID is column 2)
 #   CHROM       which chromosome the variant file holds (22)
-#   SAMPLE_MOD  keep people whose ID divides evenly by this (1 = everyone)
 #
 # Outputs, in OUT_DIR
 #   positions.txt  chromosome, position, position (one HapMap3 match per
@@ -34,7 +30,6 @@
 #                for each match with a HapMap3 variant; PLINK's --extract
 #                reads it in the second pass
 #   rename.txt   two columns: that ID, then the rsID; PLINK's --update-name
-#   keep.txt     one person ID per line (header #IID); PLINK's --keep
 #
 # How the matching works. All of Us's own variant IDs are chr22:pos:REF
 # (v9; no ALT, so not unique where two variants share a position and REF),
@@ -51,11 +46,11 @@
 # =============================================================================
 suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 6) {
-  stop("Usage: Rscript match_hm3_to_aou.R HM3_MAP VARIANTS SAMPLES CHROM SAMPLE_MOD OUT_DIR")
+if (length(args) != 4) {
+  stop("Usage: Rscript match_hm3_to_aou.R HM3_MAP VARIANTS CHROM OUT_DIR")
 }
-map_file <- args[1]; variants_file <- args[2]; samples_file <- args[3]
-chrom <- sub("^chr", "", args[4]); sample_mod <- as.integer(args[5]); out_dir <- args[6]
+map_file <- args[1]; variants_file <- args[2]
+chrom <- sub("^chr", "", args[3]); out_dir <- args[4]
 
 # The key: position, then the two alleles in alphabetical order.
 # pmin/pmax compare text alphabetically, element by element.
@@ -126,27 +121,3 @@ writeLines(m$variant_id, file.path(out_dir, "extract.txt"))
 pos <- unique(m[, .(CHROM, POS)])
 fwrite(pos[, .(CHROM, POS, POS)], file.path(out_dir, "positions.txt"), sep = "\t", col.names = FALSE)
 fwrite(m[, .(variant_id, rsid)], file.path(out_dir, "rename.txt"), sep = "\t", col.names = FALSE)
-
-# ---- 4. The people to keep -------------------------------------------------------------
-if (grepl("\\.fam$", samples_file)) {
-  ids <- fread(samples_file, header = FALSE, colClasses = "character")[[2]]   # IID: column 2
-} else {
-  s <- fread(samples_file, skip = "#", colClasses = "character")             # header: #FID IID or #IID
-  setnames(s, sub("^#", "", names(s)))
-  ids <- s$IID
-}
-# The same 1-in-N rule as the phenotype query: MOD(person_id, N) = 0.
-# %% is R's remainder after division, like SQL's MOD.
-keep <- ids[as.numeric(ids) %% sample_mod == 0]
-writeLines(c("#IID", keep), file.path(out_dir, "keep.txt"))
-
-# Printed counts are exact unless COUNTS=rounded (scripts/analysis_settings.sh),
-# which rounds them to the nearest hundred: these are participant counts,
-# and this printout could end up in a shared terminal log.
-about <- function(n) {
-  if (Sys.getenv("COUNTS", "exact") == "exact" && n > 20) return(format(n, big.mark = ","))
-  if (round(n, -2) == 0) return("under 100")
-  paste("about", format(round(n, -2), big.mark = ","))
-}
-cat(sprintf("People in the file: %s; kept (1 in %d): %s\n",
-            about(length(ids)), sample_mod, about(length(keep))))
