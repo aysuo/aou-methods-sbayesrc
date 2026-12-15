@@ -37,7 +37,8 @@ STEP 1: check the inputs
 
 bash scripts/01_check_inputs.sh
 # Summary statistics, LD reference, annotations, genotypes (all autosomes,
-# HapMap3 SNPs, 1 person in 10), full-length weights, ancestry, relatedness:
+# HapMap3 SNPs, up to 3,000 people per ancestry group), full-length weights,
+# ancestry, relatedness:
 # is each there, and what does it look like? Nothing is copied; the steps
 # read the files in the mounted buckets.
 
