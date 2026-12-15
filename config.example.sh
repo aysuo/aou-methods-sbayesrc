@@ -13,9 +13,7 @@
 #
 # The ANALYSIS choices (MCMC chain length, QC thresholds, number of PCs,
 # ...) are NOT here: they are the same for everyone, so they live in
-# scripts/analysis_settings.sh, which is in git. When the instructor
-# changes one, "git pull" brings it to everyone; a copy of this file would
-# not change.
+# scripts/analysis_settings.sh, which is in git. 
 #
 # How to read each line:
 #   export NAME=value   make a variable that the scripts, and the programs
@@ -28,8 +26,10 @@
 # READING IN PLACE. The Workbench shows each of the workspace's buckets as
 # an ordinary folder on your VM, under ~/workspace/ (it is "mounted").
 # Programs such as GCTB, PLINK and R can read files there directly, which
-# they cannot do with a gs:// address. So the lab's steps read every input
-# in such a folder, and copy nothing onto your VM.
+# they cannot do with a gs:// address. So the lab's steps read the inputs
+# in such a folder. (One exception: step 05 copies the genotype file onto
+# your VM, because PLINK reads it in many small pieces, which is slow
+# through the mount.)
 # =============================================================================
 
 # We are working with real All of Us data. This switch makes the disclosure
@@ -89,7 +89,8 @@ export LD_NAME="${LD_NAME:-ukbEUR_HM3}"
 export SUMSTATS_FILE="${SUMSTATS_FILE:-GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz}"
 
 # The genome-wide genotype file set the instructor built (PLINK 2 format,
-# HapMap3 variants named by rsID, chromosomes 1-22, 1 person in 10).
+# HapMap3 variants named by rsID, chromosomes 1-22; 1 person in 10,
+# Europeans 1 in 40, no Admixed American group).
 export GENO_STEM="${GENO_STEM:-hm3_autosomes}"
 
 # ---- Instructor prep only ----------------------------------------------------
