@@ -2,7 +2,7 @@ COMMANDS.txt -- every command used in Session 2, in order, to copy and paste fro
 ================================================================================
 Lines starting with # are notes. This file is also online, so you can open it
 in a browser tab before you have cloned anything:
-  https://raw.githubusercontent.com/aysuo/aou-sbayesrc-lab/main/COMMANDS.txt
+  https://raw.githubusercontent.com/aysuo/aou-methods-sbayesrc/main/COMMANDS.txt
 
 Run one command at a time, in order, and wait for it to finish before the
 next. Do not paste a whole block at once. (Conventions as in Session 1:
@@ -14,12 +14,12 @@ what A prints into B.)
 STEP 0: get the code, fill in settings, copy in GCTB
 -------------------------------------------------------------------------------
 
-git clone https://github.com/aysuo/aou-sbayesrc-lab.git
-cd aou-sbayesrc-lab
+git clone https://github.com/aysuo/aou-methods-sbayesrc.git
+cd aou-methods-sbayesrc
 cp config.example.sh config.sh
 nano config.sh
 # Fill in WORKSHOP_BUCKET and BILLING_PROJECT (new workspace, so not
-# Session 1's values; the instructor shows them). Save and exit: Ctrl-O, Enter, Ctrl-X.
+# Session 1's values; I'll show them). Save and exit: Ctrl-O, Enter, Ctrl-X.
 
 source config.sh
 # Load the settings into this terminal so that $INPUTS etc. work when you type
@@ -40,7 +40,7 @@ bash scripts/01_check_inputs.sh
 # HapMap3 SNPs, up to 3,000 people per ancestry group), full-length weights,
 # ancestry, relatedness:
 # is each there, and what does it look like? Nothing is copied; the steps
-# read the files in the mounted buckets.
+# read the files in the mounted buckets (step 5 copies the genotypes).
 
 ls $INPUTS
 # The workshop's inputs, in the workshop bucket (mounted as a folder).
@@ -106,7 +106,7 @@ cat work/height_sbrc_short.parRes
 # Model parameters. hsq = SNP heritability.
 
 bash scripts/05_score_pgi.sh
-# Writes results/weights_summary.txt (your run vs the instructor's) and scores
+# Writes results/weights_summary.txt (your run vs mine) and scores
 # all weight sets in one PLINK pass: work/aou_pgi.sscore.
 
 grep -E 'variants processed|skipped' work/aou_pgi.log
