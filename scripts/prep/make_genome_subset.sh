@@ -9,6 +9,9 @@
 #   only, chromosomes 1-22, variants named by rsID, 1 person in
 #   GENO_SAMPLE_MOD (default 10: about 50,000 people).
 #
+# (After this, scripts/prep/thin_genotypes.sh makes the file smaller still,
+# by ancestry group.)
+#
 # Why 1 in 10: the full cohort at ~1 million variants is ~130 GB in PLINK 1
 # format; scoring reads the whole file, which would take too long in class.
 # One in ten keeps thousands of people in every large ancestry group, enough
