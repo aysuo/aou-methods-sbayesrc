@@ -6,16 +6,14 @@
 # Builds the genotype file set participants score in step 05, and posts it:
 #     $INPUTS/genotypes/hm3_autosomes.pgen / .pvar / .psam
 # = All of Us v9 srWGS genotypes (ACAF threshold callset), HapMap3 variants
-#   only, chromosomes 1-22, variants named by rsID, 1 person in
-#   GENO_SAMPLE_MOD (default 10: about 50,000 people).
+#   only, chromosomes 1-22, variants named by rsID, and up to
+#   GENO_N_PER_GROUP (3,000) unrelated people from each ancestry group in
+#   GENO_GROUPS (afr, amr, eas, eur, mid, sas), chosen at random by
+#   scripts/prep/choose_people.R.
 #
-# (After this, scripts/prep/thin_genotypes.sh makes the file smaller still,
-# by ancestry group.)
-#
-# Why 1 in 10: the full cohort at ~1 million variants is ~130 GB in PLINK 1
-# format; scoring reads the whole file, which would take too long in class.
-# One in ten keeps thousands of people in every large ancestry group, enough
-# for the step-06 comparison, at about a tenth of the size.
+# Why so few people: step 05 copies the file to every VM and reads all of
+# it. With 1 person in 10 (~9 GB) that took minutes; 3,000 per group is
+# enough for the step-06 comparison across groups.
 #
 # How: Session 1's scripts/prep/subset_aou_genotypes.sh, once per
 # chromosome, then one PLINK 2 merge. Each chromosome reads only the
@@ -43,7 +41,8 @@
 # =============================================================================
 source "$(dirname "$0")/../common.sh"
 : "${WORKSHOP_BUCKET:?Set WORKSHOP_BUCKET in config.sh}"
-GENO_SAMPLE_MOD="${GENO_SAMPLE_MOD:-10}"
+GENO_N_PER_GROUP="${GENO_N_PER_GROUP:-3000}"
+GENO_GROUPS="${GENO_GROUPS:-afr,amr,eas,eur,mid,sas}"
 CHROMS="${CHROMS:-$(seq 1 22)}"
 mkdir -p prep_work
 if [[ ! -d "$ACAF_DIR" ]]; then
@@ -63,14 +62,22 @@ if [[ -e "$INPUTS/genotypes/$GENO_STEM.pgen" && "${FORCE:-}" != 1 ]]; then
 fi
 echo "Reading All of Us genotypes in: $ACAF_DIR"
 
+# ---- The people, chosen once for all chromosomes --------------------------------------
+if [[ "${ACAF_FORMAT:-pgen}" == bed ]]; then sample_ext=fam; else sample_ext=psam; fi
+matches=("$ACAF_DIR"/*chr1.$sample_ext)
+Rscript scripts/prep/choose_people.R "${matches[0]}" "$ANC_FILE" "$REL_FILE" \
+  "$GENO_N_PER_GROUP" "$GENO_GROUPS" "$SEED" prep_work/keep.txt
+
 # built C: true if chromosome C is already complete in prep_work/: its three
 # files exist and PLINK can read the whole .pgen (--validate checks every
 # variant record). PLINK writes the .pgen last, so a run stopped while
 # writing leaves a .pgen that is cut short; --validate fails on it, and the
-# chromosome is built again.
+# chromosome is built again. It must also have exactly the people in
+# keep.txt, so a chromosome built for another choice of people is rebuilt.
 built() {
   local f="prep_work/chr$1_hm3"
   [[ -s "$f.pgen" && -s "$f.pvar" && -s "$f.psam" ]] &&
+    cmp -s <(tail -n +2 "$f.psam" | cut -f 1 | sort) <(tail -n +2 prep_work/keep.txt | sort) &&
     "$PLINK2" --pfile "$f" --validate --out prep_work/validate >/dev/null 2>&1
 }
 
@@ -81,7 +88,7 @@ for c in $CHROMS; do
     continue
   fi
   echo "===== chr$c  (started $(date +%H:%M:%S))"
-  CHROM=$c SAMPLE_MOD=$GENO_SAMPLE_MOD bash scripts/prep/subset_aou_genotypes.sh
+  CHROM=$c KEEP_FILE=prep_work/keep.txt bash scripts/prep/subset_aou_genotypes.sh
 done
 
 # ---- Merge, only when all 22 are there -------------------------------------------------
