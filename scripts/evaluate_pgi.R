@@ -24,8 +24,11 @@
 #   * NOT the people on All of Us's relatedness list. Dropping them leaves a
 #     set in which no two people are closely related, which OLS assumes.
 #   * grouped by All of Us's predicted genetic ancestry (ancestry_pred):
-#     afr, amr, eas, eur, mid, sas. These are groupings by genetic
-#     similarity to reference panels, not race or ethnicity.
+#     afr, eas, eur, mid, sas. These are groupings by genetic similarity
+#     to reference panels, not race or ethnicity.
+#   * NOT the amr (Admixed American) group: this workshop does not analyse
+#     it (All of Us rules). Those people are dropped before anything else,
+#     so they are in no row of the results, "everyone" included.
 #
 # WHAT TO EXPECT: the GWAS and the LD reference are both European-ancestry,
 # so accuracy is highest in the eur group and lower elsewhere, lowest in
@@ -48,7 +51,7 @@ MIN_GROUP_N <- as.integer(Sys.getenv("MIN_GROUP_N", "1000"))
 BOOT_REPS <- as.integer(Sys.getenv("BOOT_REPS", "100"))
 N_PCS <- as.integer(Sys.getenv("N_PCS", "10"))
 set.seed(as.integer(Sys.getenv("SEED", "2026")))
-GROUP_NAMES <- c(afr = "African", amr = "Admixed American", eas = "East Asian",
+GROUP_NAMES <- c(afr = "African", eas = "East Asian",
                  eur = "European", mid = "Middle Eastern", sas = "South Asian",
                  other = "smaller groups, pooled", all = "everyone")
 
@@ -70,6 +73,8 @@ label <- meta[["label"]]
 anc <- fread(Sys.getenv("ANC_FILE"), colClasses = "character")
 id_col <- if ("research_id" %in% names(anc)) "research_id" else names(anc)[1]
 anc <- anc[get(id_col) %in% scores$person_id]                   # only the people we scored
+NOT_ANALYSED <- "amr"                      # see WHO IS IN THE ANALYSIS above
+anc <- anc[!ancestry_pred %in% NOT_ANALYSED]
 # The PCs are ONE bracketed text string per person: "[-0.01, 0.02, ...]".
 # Remove the brackets, split at the commas, keep the first N_PCS numbers.
 pc_text <- strsplit(gsub("\\[|\\]", "", anc$pca_features), ",")
