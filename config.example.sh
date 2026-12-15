@@ -89,8 +89,8 @@ export LD_NAME="${LD_NAME:-ukbEUR_HM3}"
 export SUMSTATS_FILE="${SUMSTATS_FILE:-GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz}"
 
 # The genome-wide genotype file set the instructor built (PLINK 2 format,
-# HapMap3 variants named by rsID, chromosomes 1-22; 1 person in 10,
-# Europeans 1 in 40, no Admixed American group).
+# HapMap3 variants named by rsID, chromosomes 1-22; up to 3,000 unrelated
+# people from each ancestry group).
 export GENO_STEM="${GENO_STEM:-hm3_autosomes}"
 
 # ---- Instructor prep only ----------------------------------------------------
