@@ -21,8 +21,9 @@
 #                                      those SNPs (public; BaselineLD v2.2)
 #   genotypes/hm3_autosomes.pgen/.pvar/.psam
 #                                      All of Us genotypes: HapMap3 SNPs on
-#                                      chromosomes 1-22, named by rsID; 1
-#                                      person in 10, Europeans 1 in 40
+#                                      chromosomes 1-22, named by rsID; up
+#                                      to 3,000 unrelated people per
+#                                      ancestry group
 #   weights_full/                      the instructor's full-length runs
 #                                      (3000 iterations): SBayesRC, and SBayesR
 #                                      (the same model without annotations)
