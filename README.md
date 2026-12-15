@@ -124,9 +124,7 @@ Step 6 reports, for each PGI and each genetic-ancestry group, the
 incremental R² beyond age, sex, and 10 PCs, with a bootstrap 95% interval,
 and the ratio to the European-ancestry group. Expect the highest accuracy
 in `eur` (the GWAS and the LD reference are European-ancestry) and the
-lowest in `afr`. The workshop does not analyse the Admixed American (`amr`)
-group (All of Us rules): it is not in the genotype file, and step 6 drops
-it before anything else.
+lowest in `afr`.
 
 ## Folders
 
@@ -168,7 +166,7 @@ are computed from public summary statistics and contain no participant data.
 | LD reference `ukbEUR_HM3`, annotations `annot_baseline2.2` | SBayesRC resources, [gctbhub.cloud.edu.au](https://gctbhub.cloud.edu.au/software/gctb/). Zheng et al. (2024), *Nat Genet* 56:767–777, [doi:10.1038/s41588-024-01704-y](https://doi.org/10.1038/s41588-024-01704-y) | public; cite the paper |
 | GCTB 2.5.5 | [gctbhub.cloud.edu.au/software/gctb](https://gctbhub.cloud.edu.au/software/gctb/) | cite Zeng et al. / Zheng et al. |
 | HapMap3 variant map (GRCh38 positions) | LDpred2 `map_hm3.rds` (figshare file 36360900, linked from the [LDpred2 tutorial](https://privefl.github.io/bigsnpr/articles/LDpred2)); column `pos_hg38` | cite Privé et al. (LDpred2) |
-| Genotypes | All of Us v9 srWGS ACAF threshold callset, HapMap3 subset, , then Europeans thinned to 1 in 40 and the `amr` group left out (`scripts/prep/make_genome_subset.sh`, `scripts/prep/thin_genotypes.sh`) | All of Us Data Use Agreement |
+| Genotypes | All of Us v9 srWGS ACAF threshold callset, HapMap3 subset, up to 3,000 unrelated people from each ancestry group (`scripts/prep/make_genome_subset.sh`, `scripts/prep/choose_people.R`) | All of Us Data Use Agreement |
 | Ancestry, relatedness | All of Us v9 auxiliary files (`ancestry_preds.tsv`, `relatedness_flagged_samples.tsv`) | All of Us Data Use Agreement |
 
 ## After session
