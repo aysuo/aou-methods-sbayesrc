@@ -11,7 +11,7 @@ anything leaves). Each step is one script:
 | Step | What it does | Script |
 |---|---|---|
 | 0 | Check tools and settings; copy in GCTB | `scripts/00_setup.sh` |
-| 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the pre-run full-length weights. Nothing is copied: every step reads them where they are, in the buckets mounted on your VM | `scripts/01_check_inputs.sh` |
+| 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the pre-run full-length weights. Nothing is copied here: the steps read them where they are, in the buckets mounted on your VM (only step 5 copies the genotypes, to score them faster)  | `scripts/01_check_inputs.sh` |
 | 2 | Turn the summary statistics into GCTB's `.ma` format, and QC them as the SBayesRC authors' `tidy()` does | `scripts/02_format_sumstats.sh` |
 | 3 | Run SBayesRC (impute, then a short MCMC chain) in the background | `scripts/03_run_sbayesrc.sh` |
 | 4 | Build the height phenotype from the CDR (BigQuery), while step 3 runs | `scripts/04_build_phenotype.sh` |
@@ -78,9 +78,11 @@ Fill in the two values marked `FILL ME` (the instructor shows both; this is a
 new workspace, so they differ from Session 1's): `WORKSHOP_BUCKET`
 (Resources tab -> the Cloud Storage bucket -> its name, with `gs://` in
 front) and `BILLING_PROJECT` (Overview page -> Workspace details -> Google
-project). The steps never copy from the bucket: they read the inputs
-where they are, in the bucket's mounted folder under `~/workspace/`,
-which `config.sh` finds by itself. Save and exit nano:
+project).The steps read the inputs where they are, in the bucket's
+mounted folder under `~/workspace/`, which `config.sh` finds by itself.
+The one exception is the genotype file, which step 5 copies to your VM
+first: PLINK reads it in many small pieces, which is slow through the
+mount. Save and exit nano:
 `Ctrl-O`, `Enter`, `Ctrl-X` (or `Ctrl-X`, `Y`, `Enter`).
 
 The analysis choices (MCMC chain length, QC thresholds, number of PCs,
@@ -122,7 +124,9 @@ Step 6 reports, for each PGI and each genetic-ancestry group, the
 incremental R² beyond age, sex, and 10 PCs, with a bootstrap 95% interval,
 and the ratio to the European-ancestry group. Expect the highest accuracy
 in `eur` (the GWAS and the LD reference are European-ancestry) and the
-lowest in `afr`.
+lowest in `afr`. The workshop does not analyse the Admixed American (`amr`)
+group (All of Us rules): it is not in the genotype file, and step 6 drops
+it before anything else.
 
 ## Folders
 
@@ -164,7 +168,7 @@ are computed from public summary statistics and contain no participant data.
 | LD reference `ukbEUR_HM3`, annotations `annot_baseline2.2` | SBayesRC resources, [gctbhub.cloud.edu.au](https://gctbhub.cloud.edu.au/software/gctb/). Zheng et al. (2024), *Nat Genet* 56:767–777, [doi:10.1038/s41588-024-01704-y](https://doi.org/10.1038/s41588-024-01704-y) | public; cite the paper |
 | GCTB 2.5.5 | [gctbhub.cloud.edu.au/software/gctb](https://gctbhub.cloud.edu.au/software/gctb/) | cite Zeng et al. / Zheng et al. |
 | HapMap3 variant map (GRCh38 positions) | LDpred2 `map_hm3.rds` (figshare file 36360900, linked from the [LDpred2 tutorial](https://privefl.github.io/bigsnpr/articles/LDpred2)); column `pos_hg38` | cite Privé et al. (LDpred2) |
-| Genotypes | All of Us v9 srWGS ACAF threshold callset, HapMap3 subset, 1 person in 10 (`scripts/prep/make_genome_subset.sh`) | All of Us Data Use Agreement |
+| Genotypes | All of Us v9 srWGS ACAF threshold callset, HapMap3 subset, , then Europeans thinned to 1 in 40 and the `amr` group left out (`scripts/prep/make_genome_subset.sh`, `scripts/prep/thin_genotypes.sh`) | All of Us Data Use Agreement |
 | Ancestry, relatedness | All of Us v9 auxiliary files (`ancestry_preds.tsv`, `relatedness_flagged_samples.tsv`) | All of Us Data Use Agreement |
 
 ## After session
