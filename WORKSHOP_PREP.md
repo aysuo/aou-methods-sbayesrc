@@ -70,7 +70,21 @@ the top what it needs and how long it takes.
    `genotypes/hm3_autosomes.{pgen,pvar,psam}`, ~1 million variants, 1
    person in 10. Write down the variant count and the file sizes. Then
    `rm -r prep_work`.
-8. **The full-length weights.**
+
+   **Then make it smaller** (minutes, not overnight). Step 05 copies the
+   genotype file to every VM and scores it, both in proportion to the
+   number of people; at 1 in 10 (~9 GB) scoring took 5 minutes from a
+   copy (and 2.5 hours through the mount, hence the copy). This keeps
+   every person in the afr, eas, mid and sas groups, 1 European in 40 of
+   All of Us (~5,000), and leaves out the `amr` group, which the workshop
+   does not analyse (All of Us rules):
+   ```bash
+   bash scripts/prep/thin_genotypes.sh
+   ```
+   It prints each group's size before and after, and replaces the file in
+   the bucket. Write down the new size, and re-time step 05.
+   
+9. **The full-length weights.**
     ```bash
     bash scripts/00_setup.sh
     bash scripts/02_format_sumstats.sh     # (not 01: it checks for these weights)
