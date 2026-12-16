@@ -6,7 +6,7 @@ config.sh
 work/
 results/
 runs/
-# Instructor prep: downloads of scripts/prep/stage_resources.sh (removed
+# Workshop prep: downloads of scripts/prep/stage_resources.sh (removed
 # when it finishes) and the per-chromosome genotype files.
 prep_download/
 prep_work/
