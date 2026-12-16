@@ -23,7 +23,7 @@
 #                           .parRes   model parameters, incl. SNP
 #                                     heritability (hsq)
 #
-# The chain is SHORT today (CHAIN_LENGTH=300 in scripts/analysis_settings.sh; GCTB's 
+# The chain is SHORT today (CHAIN_LENGTH=100 in scripts/analysis_settings.sh; GCTB's 
 # default is 3000) so that it finishes in class. Step 05 uses the pre-obtained
 # full-length run and compares it with yours.
 #
