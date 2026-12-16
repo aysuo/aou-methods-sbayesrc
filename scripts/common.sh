@@ -68,7 +68,7 @@ g() {
   "$GCTB" --thread "$GCTB_THREADS" "$@"
 }
 
-# ---- The billing flag for cloud copies (instructor prep only) --------------
+# ---- The billing flag for cloud copies (workshop prep only) ----------------
 # The All of Us controlled bucket is "requester pays": a copy from it is
 # refused unless it names the project that pays. gflags is a LIST so that
 # "${gflags[@]}" vanishes completely when it is empty:
