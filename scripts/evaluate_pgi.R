@@ -217,8 +217,12 @@ png("results/aou_incr2_by_ancestry.png", width = 1200, height = 630, res = 150)
 par(mar = c(4.5, 4.5, 2.5, 1), family = "sans", col.axis = "#666666", fg = "#999999")
 x <- barplot(est, beside = TRUE, col = COLORS[score_names], border = "white",
              ylim = c(0, max(hi, na.rm = TRUE) * 1.45), las = 1, ylab = "Incremental R-squared",
-             names.arg = paste0(shown, "\n", GROUP_NAMES[shown]), cex.names = 0.75,
-             col.lab = "#191919")
+             names.arg = rep("", length(shown)), col.lab = "#191919")
+# The group labels, drawn one by one: barplot leaves out any label that would
+# touch its neighbour, which can drop eas and sas. Long names go on two lines.
+mtext(shown, side = 1, at = colMeans(x), line = 0.4, cex = 0.75, col = "#666666")
+mtext(sub(" ", "\n", GROUP_NAMES[shown]), side = 1, at = colMeans(x), line = 1.15,
+      padj = 1, cex = 0.7, col = "#666666")
 abline(h = pretty(c(0, max(hi, na.rm = TRUE))), col = "#e6e6e6", lwd = 0.8)
 barplot(est, beside = TRUE, col = COLORS[score_names], border = "white", add = TRUE,
         axes = FALSE, names.arg = rep("", length(shown)))           # redraw bars over the grid
