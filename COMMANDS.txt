@@ -40,7 +40,7 @@ bash scripts/01_check_inputs.sh
 # HapMap3 SNPs, up to 3,000 people per ancestry group), full-length weights,
 # ancestry, relatedness:
 # is each there, and what does it look like? Nothing is copied; the steps
-# read the files in the mounted buckets (step 5 copies the genotypes).
+# read the files in the mounted buckets.
 
 ls $INPUTS
 # The workshop's inputs, in the workshop bucket (mounted as a folder).
@@ -74,7 +74,7 @@ STEP 3: run SBayesRC (in the background)
 
 bash scripts/03_run_sbayesrc.sh
 # Starts GCTB: first --impute-summary (fill in SNPs the GWAS lacks), then
-# --sbayes RC with a short chain (300 iterations). Returns immediately.
+# --sbayes RC with a short chain (100 iterations). Returns immediately.
 
 bash scripts/03_run_sbayesrc.sh status
 # Still running? Shows the last lines of work/sbayesrc_short.log.
@@ -144,7 +144,7 @@ ls -l runs/
 
 
 -------------------------------------------------------------------------------
-AFTER CLASS: settings that change what the steps do
+AFTER SESSION: settings that change what the steps do
 -------------------------------------------------------------------------------
 
 CHAIN_LENGTH=1000 BURN_IN=300 WAIT=1 bash scripts/03_run_sbayesrc.sh
