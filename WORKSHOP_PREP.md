@@ -31,7 +31,7 @@ The Session 1 workspace no longer exists, so everything is made fresh.
 4. **Add participants**, once they have Controlled Tier access: workspace
    menu -> **Share** -> their Workbench email -> role **Writer** (they can
    start apps and run analyses but cannot share the workspace onward;
-   only Owners can share). Add co-instructors as **Owner**. The email must
+   only Owners can share). Add anyone co-teaching as **Owner**. The email must
    be the one they registered with, or the share fails.
 5. **GitHub.** Push this repository to `github.com/aysuo/aou-methods-sbayesrc`
    (public, like Session 1's, so participants can clone without signing
@@ -95,7 +95,7 @@ the top what it needs and how long it takes.
     timing table to `results/step_times.txt`.
 10. **Tune the short chain.** Step 03 (impute + short chain) must finish
     while you teach step 04 and the SBayesRC slides: aim for 10 minutes or
-    less. If 300 iterations takes longer, lower `CHAIN_LENGTH` in
+    less. If 100 iterations takes longer, lower `CHAIN_LENGTH` in
     `scripts/analysis_settings.sh` (burn-in about a third of it), commit,
     and push: participants get it with `git pull` or a fresh clone.
 11. **Record the numbers you will quote**: the QC table, the share of
