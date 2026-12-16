@@ -4,8 +4,8 @@
 # sets for making PGIs.
 #
 # Run by 05_score_pgi.sh. Reads up to three GCTB runs:
-#   sbayesrc_full    $INPUTS/weights_full/height_sbrc_full.*    (instructor; 3000 iterations)
-#   sbayesr_full     $INPUTS/weights_full/height_sbr_full.*     (instructor; no annotations)
+#   sbayesrc_full    $INPUTS/weights_full/height_sbrc_full.*    (mine; 3000 iterations)
+#   sbayesr_full     $INPUTS/weights_full/height_sbr_full.*     (mine; no annotations)
 #   sbayesrc_short   work/height_sbrc_short.*                    (yours; short chain)
 # ($INPUTS is the workshop bucket's folder, from config.sh.)
 # and writes
@@ -81,7 +81,7 @@ for (name in names(RUNS)) {
     weights[[name]] <- read_snpres(paste0(prefix, ".snpRes"))
     pars[[name]] <- read_parres(paste0(prefix, ".parRes"))
   } else if (name == "sbayesrc_short") {
-    cat("Your short SBayesRC run has not finished yet; scoring the two instructor runs.\n")
+    cat("Your short SBayesRC run has not finished yet; scoring my two full-length runs.\n")
     cat("  (bash scripts/03_run_sbayesrc.sh status, then re-run this step when it is done)\n")
   } else {
     stop("Missing ", prefix, ".snpRes. Run: bash scripts/01_check_inputs.sh")
