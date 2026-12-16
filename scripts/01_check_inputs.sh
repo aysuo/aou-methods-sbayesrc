@@ -7,11 +7,10 @@
 # public. The All of Us data come in only when we score the PGI and test it.
 #
 # Nothing is copied. The Workbench shows the workspace's buckets as folders
-# under ~/workspace/ ("mounted"), and the steps read the files there. (Only
-# step 05 copies one input, the genotypes; it says why.)
+# under ~/workspace/ ("mounted"), and the steps read the files there.
 #
-# In the workshop bucket ($INPUTS; the instructor staged these, and
-# INSTRUCTOR.md says how each was made):
+# In the workshop bucket ($INPUTS; I staged these, and WORKSHOP_PREP.md
+# says how each was made):
 #   sumstats/GIANT_HEIGHT_..._EUR.gz   height GWAS summary statistics (public)
 #   ld/ukbEUR_HM3/                     the LD reference: for each of ~600
 #                                      blocks of the genome, the eigen-
@@ -24,7 +23,7 @@
 #                                      chromosomes 1-22, named by rsID; up
 #                                      to 3,000 unrelated people per
 #                                      ancestry group
-#   weights_full/                      the instructor's full-length runs
+#   weights_full/                      my full-length runs
 #                                      (3000 iterations): SBayesRC, and SBayesR
 #                                      (the same model without annotations)
 #
@@ -52,7 +51,7 @@ for f in "$INPUTS/sumstats/$SUMSTATS_FILE" "$INPUTS/ld/$LD_NAME/snp.info" \
   fi
 done
 if (( missing )); then
-  echo 'Missing inputs: run bash scripts/00_setup.sh (it checks the mounted folder), or ask the instructor.' >&2
+  echo 'Missing inputs: run bash scripts/00_setup.sh (it checks the mounted folder), or ask me.' >&2
   exit 1
 fi
 
