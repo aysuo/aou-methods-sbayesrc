@@ -5,7 +5,7 @@
 # people, variants named by rsID.
 #
 # Session 1's script, reused. In Session 2 it is run once per chromosome
-# by scripts/prep/make_genome_subset.sh (INSTRUCTOR, before class).
+# by scripts/prep/make_genome_subset.sh (before class).
 #
 # Why this exists: All of Us publishes its genotypes as one huge file set
 # per chromosome (the "ACAF threshold" callset: every variant that passed
