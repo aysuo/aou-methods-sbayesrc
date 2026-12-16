@@ -24,10 +24,10 @@
 #   CHAIN_LENGTH  total number of draws (iterations)
 #   BURN_IN       the first draws, thrown away while the chain settles
 # GCTB's default is 3000 / 1000, about 50 minutes on 4 threads. In class
-# we run a SHORT chain (a few minutes) to see the machinery, and score the
-# instructor's full-length run. Step 05 compares the two.
-export CHAIN_LENGTH="${CHAIN_LENGTH:-300}"
-export BURN_IN="${BURN_IN:-100}"
+# we run a SHORT chain (a few minutes) to see the machinery, and score my
+# full-length run. Step 05 compares the two.
+export CHAIN_LENGTH="${CHAIN_LENGTH:-100}"
+export BURN_IN="${BURN_IN:-30}"
 export SEED="${SEED:-2026}"
 
 # Summary-statistics QC (step 02): the defaults of tidy() in the SBayesRC
