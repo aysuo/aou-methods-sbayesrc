@@ -11,7 +11,7 @@ anything leaves). Each step is one script:
 | Step | What it does | Script |
 |---|---|---|
 | 0 | Check tools and settings; copy in GCTB | `scripts/00_setup.sh` |
-| 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the pre-run full-length weights. Nothing is copied here: the steps read them where they are, in the buckets mounted on your VM (only step 5 copies the genotypes, to score them faster)  | `scripts/01_check_inputs.sh` |
+| 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the pre-run full-length weights. Nothing is copied: the steps read them where they are, in the buckets mounted on your VM | `scripts/01_check_inputs.sh` |
 | 2 | Turn the summary statistics into GCTB's `.ma` format, and QC them as the SBayesRC authors' `tidy()` does | `scripts/02_format_sumstats.sh` |
 | 3 | Run SBayesRC (impute, then a short MCMC chain) in the background | `scripts/03_run_sbayesrc.sh` |
 | 4 | Build the height phenotype from the CDR (BigQuery), while step 3 runs | `scripts/04_build_phenotype.sh` |
@@ -20,7 +20,7 @@ anything leaves). Each step is one script:
 | 7 | Check `results/`, write a manifest, archive the run (kept on your VM) | `scripts/07_save_run.sh` |
 
 `COMMANDS.txt` lists every command used in the lab, in order, with a note on
-each, to copy and paste from. `INSTRUCTOR.md` is the preparation checklist
+each, to copy and paste from. `WORKSHOP_PREP.md` is the preparation checklist
 (access, workspace, staging the inputs, rehearsal).
 
 Every script is written to be read: each step has a comment saying what it
@@ -74,15 +74,13 @@ cp config.example.sh config.sh
 nano config.sh
 ```
 
-Fill in the two values marked `FILL ME` (the instructor shows both; this is a
+Fill in the two values marked `FILL ME` (I'll show both; this is a
 new workspace, so they differ from Session 1's): `WORKSHOP_BUCKET`
 (Resources tab -> the Cloud Storage bucket -> its name, with `gs://` in
 front) and `BILLING_PROJECT` (Overview page -> Workspace details -> Google
-project).The steps read the inputs where they are, in the bucket's
+project). The steps read the inputs where they are, in the bucket's
 mounted folder under `~/workspace/`, which `config.sh` finds by itself.
-The one exception is the genotype file, which step 5 copies to your VM
-first: PLINK reads it in many small pieces, which is slow through the
-mount. Save and exit nano:
+Save and exit nano:
 `Ctrl-O`, `Enter`, `Ctrl-X` (or `Ctrl-X`, `Y`, `Enter`).
 
 The analysis choices (MCMC chain length, QC thresholds, number of PCs,
@@ -118,7 +116,7 @@ Step 5 scores up to three sets of weights in one pass:
 |---|---|---|
 | `sbayesrc_full` | SBayesRC, 3000 iterations (pre-run) | the method as published |
 | `sbayesr_full` | SBayesR: same LD reference and chain, **no annotations** (pre-run) | what the annotations add |
-| `sbayesrc_short` | SBayesRC, your 300-iteration chain | what a too-short MCMC chain costs |
+| `sbayesrc_short` | SBayesRC, your 100-iteration chain | what a too-short MCMC chain costs |
 
 Step 6 reports, for each PGI and each genetic-ancestry group, the
 incremental R² beyond age, sex, and 10 PCs, with a bootstrap 95% interval,
