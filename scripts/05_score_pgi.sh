@@ -9,7 +9,7 @@
 # (copies of the effect allele, 0/1/2) x (weight).
 #
 # Up to three weight sets, scored in ONE pass over the genotypes:
-#   sbayesrc_full    the instructor's full-length SBayesRC run
+#   sbayesrc_full    my full-length SBayesRC run
 #   sbayesr_full     the same, without annotations (SBayesR)
 #   sbayesrc_short   your short chain from step 03 (if it has finished)
 # =============================================================================
