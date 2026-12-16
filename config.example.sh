@@ -27,19 +27,17 @@
 # an ordinary folder on your VM, under ~/workspace/ (it is "mounted").
 # Programs such as GCTB, PLINK and R can read files there directly, which
 # they cannot do with a gs:// address. So the lab's steps read the inputs
-# in such a folder. (One exception: step 05 copies the genotype file onto
-# your VM, because PLINK reads it in many small pieces, which is slow
-# through the mount.)
+# in such a folder, and copy nothing onto your VM.
 # =============================================================================
 
 # We are working with real All of Us data. This switch makes the disclosure
 # screen in the save step BLOCK on problems instead of just warning.
 export DATA_MODE=aou
 
-# ---- FILL ME: two values from the workshop workspace (instructor projects them)
+# ---- FILL ME: two values from the workshop workspace (I'll show them)
 
-# The workshop workspace's cloud storage bucket (starts with gs://). The
-# instructor put today's inputs here (summary statistics, LD reference,
+# The workshop workspace's cloud storage bucket (starts with gs://). I put
+# today's inputs here (summary statistics, LD reference,
 # annotations, genotypes, and the full-length SBayesRC weights). In the
 # Workbench: the workspace's Resources tab -> the Cloud Storage bucket
 # resource -> its bucket name, with gs:// in front.
@@ -67,12 +65,12 @@ export ANC_FILE="${ANC_FILE:-$AOU_V9/wgs/short_read/snpindel/aux/ancestry/ancest
 export REL_FILE="${REL_FILE:-$AOU_V9/wgs/short_read/snpindel/aux/relatedness/relatedness_flagged_samples.tsv}"
 
 # ---- Where today's inputs are ------------------------------------------------
-# Everything the instructor staged sits in one folder of the workshop
+# Everything I staged sits in one folder of the workshop
 # bucket, sbayesrc_workshop/; the steps read the files there, through the
 # mounted folder ~/workspace/<the bucket's Resource ID>/sbayesrc_workshop.
 # It is found by its name: the line below lists every folder matching
 # ~/workspace/*/sbayesrc_workshop (* = any folder name) and takes the first.
-# Step 00 checks that it exists. INSTRUCTOR.md says how each piece was made.
+# Step 00 checks that it exists. WORKSHOP_PREP.md says how each piece was made.
 found=("$HOME"/workspace/*/sbayesrc_workshop)
 export INPUTS="${INPUTS:-${found[0]}}"
 
@@ -88,12 +86,12 @@ export LD_NAME="${LD_NAME:-ukbEUR_HM3}"
 # 23andMe. Step 02 turns this into GCTB's .ma format.
 export SUMSTATS_FILE="${SUMSTATS_FILE:-GIANT_HEIGHT_YENGO_2022_GWAS_SUMMARY_STATS_EUR.gz}"
 
-# The genome-wide genotype file set the instructor built (PLINK 2 format,
+# The genome-wide genotype file set I built (PLINK 2 format,
 # HapMap3 variants named by rsID, chromosomes 1-22; up to 3,000 unrelated
 # people from each ancestry group).
 export GENO_STEM="${GENO_STEM:-hm3_autosomes}"
 
-# ---- Instructor prep only ----------------------------------------------------
+# ---- Workshop prep only ------------------------------------------------------
 # The All of Us genotype files the genotype subset is built from
 # (scripts/prep/make_genome_subset.sh): the ACAF threshold callset, PLINK 2
 # format. (ACAF_FORMAT=bed with .../acaf_threshold/plink_bed for PLINK 1.)
