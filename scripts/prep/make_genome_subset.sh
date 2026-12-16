@@ -11,9 +11,10 @@
 #   GENO_GROUPS (afr, amr, eas, eur, mid, sas), chosen at random by
 #   scripts/prep/choose_people.R.
 #
-# Why so few people: step 05 copies the file to every VM and reads all of
-# it. With 1 person in 10 (~9 GB) that took minutes; 3,000 per group is
-# enough for the step-06 comparison across groups.
+# Why so few people: step 05 reads all of the file, on every VM, through
+# the mounted bucket. With 1 person in 10 (~9 GB) that took 2.5 hours; with
+# 3,000 per group it takes about 2 minutes, and it is enough for the
+# step-06 comparison across groups.
 #
 # How: Session 1's scripts/prep/subset_aou_genotypes.sh, once per
 # chromosome, then one PLINK 2 merge. Each chromosome reads only the
