@@ -206,4 +206,4 @@ echo; echo "Staged under $dest:"
 # download folder goes too: what is left is only the LD reference's snp.info.
 rm -rf "${dl:?}"
 echo "Done. Local downloads deleted; everything is in $dest/."
-echo "Next (instructor): the genotype subset, INSTRUCTOR.md step 11."
+echo "Next: the genotype subset, WORKSHOP_PREP.md step 7."
