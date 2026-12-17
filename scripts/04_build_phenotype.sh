@@ -82,15 +82,15 @@ echo "  note: $note"
 # A bash variable can hold several lines of text; the query is built here
 # so that DRY_RUN can print it and bq can run it, from one definition.
 Q1="
-  SELECT person_id, value_as_number
+  SELECT person_id, value_as_number, measurement_date
   FROM \`$CDR_DATASET.measurement\`
   WHERE $concept_column IN ($concept_ids)
     AND value_as_number IS NOT NULL"
-# The second query joins two tables: person (year of birth, and the ID of
+# The second query joins two tables: person (date of birth, and the ID of
 # the sex-at-birth answer) with concept (the words that ID stands for).
 # JOIN ... ON says which columns must match between the two tables.
 Q2="
-  SELECT p.person_id, p.year_of_birth, c.concept_name AS sex_at_birth
+  SELECT p.person_id, DATE(p.birth_datetime) AS birth_date, c.concept_name AS sex_at_birth
   FROM \`$CDR_DATASET.person\` p
   JOIN \`$CDR_DATASET.concept\` c ON c.concept_id = p.sex_at_birth_concept_id"
 
@@ -133,7 +133,7 @@ run_query() {
 
 echo "Query 1: $PHENO measurements ..."
 run_query work/raw_pheno.csv "$Q1"
-echo 'Query 2: year of birth and sex at birth ...'
+echo 'Query 2: date of birth and sex at birth ...'
 run_query work/raw_person.csv "$Q2"
 
 # ---- Clean: many rows per person -> one row per person -----------------------
@@ -141,8 +141,8 @@ Rscript scripts/build_pheno.R
 
 # Decisions on the menu and the cleaner made for you, which a real study
 # must make and state: repeated measurements collapsed to the median;
-# values outside the plausibility bounds removed; age approximated as 2026
-# minus birth year; and the phenotype's own caveat (printed above). 
+# values outside the plausibility bounds removed; age at the measurement
+# date; and the phenotype's own caveat (printed above). 
 #
 # TRY IT (after class): the same steps with a different variable:
 #     bash scripts/04_build_phenotype.sh list
