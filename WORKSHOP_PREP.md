@@ -1,4 +1,5 @@
-# Workshop preparation: Session 2 (SBayesRC)
+# Workshop preparation: Session 2 (SBayesRC) 
+# **This is not for participants ** 
 
 ## Phase A: workspace, bucket, repository
 
