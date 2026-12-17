@@ -26,7 +26,7 @@
 # SNPs explain jointly, as estimated from the summary statistics.
 #
 # HOW TO READ THE COMPARISON. If your short chain had converged, its weights
-# would correlate almost perfectly with the full chain's. They will not: 200
+# would correlate almost perfectly with the full chain's. They will not: 50
 # kept draws are too few for SNPs whose effect is small and uncertain. Step
 # 06 shows how much that costs in prediction. SBayesRC vs SBayesR is the
 # contribution of the annotations.
