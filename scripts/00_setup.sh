@@ -11,7 +11,7 @@
 #   3. checks R (and installs its data.table package if missing) and bq;
 #   4. checks disk space and memory.
 # If something is missing, it stops HERE with a message that says what to
-# fix, not three steps later with a confusing error.
+# fix.
 # =============================================================================
 source "$(dirname "$0")/common.sh"
 
