@@ -126,7 +126,7 @@ for (g in groups) {
   sub <- if (g == "all") d else d[report_group == g]
   n <- nrow(sub)
   if (n < MIN_GROUP_N) {
-    for (s in score_names) results[[length(results) + 1]] <- list(group = g, n = n, pgi = s, est = NA)
+    for (s in PG_names) results[[length(results) + 1]] <- list(group = g, n = n, pgi = s, est = NA)
     next
   }
   # One set of bootstrap resamples per group, shared by every PGI, so the
@@ -134,7 +134,7 @@ for (g in groups) {
   draws <- replicate(BOOT_REPS, sample.int(n, n, replace = TRUE), simplify = FALSE)
   y <- sub$value_z
   C <- as.matrix(sub[, ..covariates])
-  for (s in score_names) {
+  for (s in PG_names) {
     sub[, pgi_z := (get(s) - mean(get(s))) / sd(get(s))]      # standardize within the group
     # The two models, written as formulas, as on the slide:
     f_cov <- reformulate(covariates, response = "value_z")
