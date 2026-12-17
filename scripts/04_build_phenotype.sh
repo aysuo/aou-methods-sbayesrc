@@ -79,34 +79,20 @@ echo "  note: $note"
 #   SELECT a, b        which columns to return
 #   FROM `table`       which table (project.dataset.table, in backticks)
 #   WHERE ...          which rows: the concept IDs we chose, with a value.
-# With SAMPLE_MOD above 1 (scripts/analysis_settings.sh), one more condition is added:
-# MOD(person_id, N) = 0, "the person's ID divides evenly by N", which
-# keeps about 1 person in N for a quick trial run. It is the same rule
-# step 1 (aou mode) applies to the genotypes. With SAMPLE_MOD=1, the
-# default, nothing is added and the queries return everyone.
-if [[ "$SAMPLE_MOD" == 1 ]]; then
-  sample_rule_1=""
-  sample_rule_2=""
-else
-  sample_rule_1="
-    AND MOD(person_id, $SAMPLE_MOD) = 0"
-  sample_rule_2="
-  WHERE MOD(p.person_id, $SAMPLE_MOD) = 0"
-fi
 # A bash variable can hold several lines of text; the query is built here
 # so that DRY_RUN can print it and bq can run it, from one definition.
 Q1="
   SELECT person_id, value_as_number
   FROM \`$CDR_DATASET.measurement\`
   WHERE $concept_column IN ($concept_ids)
-    AND value_as_number IS NOT NULL$sample_rule_1"
+    AND value_as_number IS NOT NULL"
 # The second query joins two tables: person (year of birth, and the ID of
 # the sex-at-birth answer) with concept (the words that ID stands for).
 # JOIN ... ON says which columns must match between the two tables.
 Q2="
   SELECT p.person_id, p.year_of_birth, c.concept_name AS sex_at_birth
   FROM \`$CDR_DATASET.person\` p
-  JOIN \`$CDR_DATASET.concept\` c ON c.concept_id = p.sex_at_birth_concept_id$sample_rule_2"
+  JOIN \`$CDR_DATASET.concept\` c ON c.concept_id = p.sex_at_birth_concept_id"
 
 # ---- DRY_RUN mode: show the SQL and stop -------------------------------------
 if [[ "${DRY_RUN:-}" == 1 ]]; then
@@ -134,7 +120,7 @@ fi
 run_query() {
   local out="$1"       # first argument: the file to write
   local sql="$2"       # second argument: the query text
-  bq --project_id="$BILLING_PROJECT" query --use_legacy_sql=false --quiet \
+  PYTHONWARNINGS=ignore bq --project_id="$BILLING_PROJECT" query --use_legacy_sql=false --quiet \
      --format=csv --max_rows=10000000 \
      --maximum_bytes_billed="${MAX_BYTES_BILLED:-25000000000}" "$sql" > "$out"
   # An answer with only the header line means the query matched nothing:
@@ -145,8 +131,7 @@ run_query() {
   fi
 }
 
-if [[ "$SAMPLE_MOD" == 1 ]]; then who=everyone; else who="1 person in $SAMPLE_MOD"; fi
-echo "Query 1: $PHENO measurements, $who ..."
+echo "Query 1: $PHENO measurements ..."
 run_query work/raw_pheno.csv "$Q1"
 echo 'Query 2: year of birth and sex at birth ...'
 run_query work/raw_person.csv "$Q2"
@@ -154,11 +139,10 @@ run_query work/raw_person.csv "$Q2"
 # ---- Clean: many rows per person -> one row per person -----------------------
 Rscript scripts/build_pheno.R
 
-# Decisions the menu and the cleaner made for you, which a real study
+# Decisions on the menu and the cleaner made for you, which a real study
 # must make and state: repeated measurements collapsed to the median;
 # values outside the plausibility bounds removed; age approximated as 2026
-# minus birth year; and the phenotype's own caveat (printed above). Each
-# is a sentence in a methods section.
+# minus birth year; and the phenotype's own caveat (printed above). 
 #
 # TRY IT (after class): the same steps with a different variable:
 #     bash scripts/04_build_phenotype.sh list
