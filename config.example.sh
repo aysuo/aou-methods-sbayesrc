@@ -110,6 +110,6 @@ export THREADS="${THREADS:-4}"
 export MEMORY_MB="${MEMORY_MB:-8192}"
 
 # GCTB threads. SBayesRC on HapMap3 needs about 5 GB of memory. On the
-# n1-standard-8 VM (8 CPUs), 4 threads for GCTB leaves 4 for everything
+# n1-standard-8 VM (8 CPUs), 7 threads for GCTB leaves 1 for everything
 # else you do while it runs.
 export GCTB_THREADS="${GCTB_THREADS:-7}"
