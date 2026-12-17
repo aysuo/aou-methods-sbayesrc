@@ -71,17 +71,15 @@ start a Terminal from the Launcher.
 git clone https://github.com/aysuo/aou-methods-sbayesrc.git
 cd aou-methods-sbayesrc
 cp config.example.sh config.sh
-nano config.sh
 ```
 
-Fill in the two values marked `FILL ME` (I'll show both; this is a
-new workspace, so they differ from Session 1's): `WORKSHOP_BUCKET`
-(Resources tab -> the Cloud Storage bucket -> its name, with `gs://` in
-front) and `BILLING_PROJECT` (Overview page -> Workspace details -> Google
-project). The steps read the inputs where they are, in the bucket's
-mounted folder under `~/workspace/`, which `config.sh` finds by itself.
-Save and exit nano:
-`Ctrl-O`, `Enter`, `Ctrl-X` (or `Ctrl-X`, `Y`, `Enter`).
+Double-click config.sh to open it and fill in the two values marked `FILL ME` 
+(I'll show both; this is a new workspace, so they differ from Session 1's): 
+`WORKSHOP_BUCKET` (Resources tab -> the Cloud Storage bucket called `workshop-data-software` -> 
+`gsutil URI` and `BILLING_PROJECT` (Overview page -> Workspace 
+details -> Google project). The steps read the inputs where they are, in the 
+bucket's mounted folder under `~/workspace/`, which `config.sh` finds by itself.
+Save (`Ctrl-S`) and exit.
 
 The analysis choices (MCMC chain length, QC thresholds, number of PCs,
 ...) are the same for everyone and live in `scripts/analysis_settings.sh`,
