@@ -1,5 +1,12 @@
 # Workshop preparation: Session 2 (SBayesRC) 
-# **This is not for workshop participants!**
+> [!WARNING]
+> **Participants: do not run anything in this file.** It records how I
+> prepared the workshop before class: the workspace, the inputs in the
+> workshop bucket, the genotype file and the full-length SBayesRC runs.
+> Some of these steps take hours, and some overwrite files in the bucket
+> that everyone in the workshop reads from. Everything you need is already
+> there. For the workshop itself, follow the [README](README.md) and
+> [COMMANDS.txt](COMMANDS.txt).
 
 ## Phase A: workspace, bucket, repository
 
