@@ -10,8 +10,8 @@
 # menu entry. (Session 1's build_pheno.py, translated to R.)
 #
 # Input (written by the two queries):
-#   work/raw_pheno.csv    person_id, value_as_number    (MANY rows per person)
-#   work/raw_person.csv   person_id, year_of_birth, sex_at_birth
+#   work/raw_pheno.csv    person_id, value_as_number, measurement_date    (MANY rows per person)
+#   work/raw_person.csv   person_id, birth_date, sex_at_birth
 #
 # Output:
 #   work/aou_pheno.tsv    person_id, value, value_z, age, sex   (one row per person)
@@ -29,8 +29,9 @@
 #      more likely to be data errors than people. We COUNT what we remove.
 #   3. SEX: kept as recorded for Male and Female; every other answer is
 #      pooled as 'other' (a real study makes its own explicit choice here).
-#   4. AGE: this year minus birth year. A rough teaching stand-in; real work
-#      uses age at the time of measurement.
+#   4. AGE: age at the time of measurement, in years (measurement date minus
+#      date of birth). With several measurements, at the visit whose value is
+#      closest to the median (the earliest such visit if two are equally close).
 #   5. STANDARDIZE: value_z is the value in standard-deviation units,
 #      (value - mean) / SD. Within sex when the menu says so (height and
 #      weight: "tall for your group" is the meaningful scale); over the
@@ -64,7 +65,16 @@ n_records <- nrow(raw)
 n_people_raw <- uniqueN(raw$person_id)
 
 # ---- Step 1: one value per person, the median -----------------------------------
-pheno <- raw[, .(value = median(value_as_number)), by = person_id]
+# meas_day: the date of the visit whose value is closest to the median, as a
+# day number (days since 1970), for the age in step 4. Sorting by date first
+# makes which.min(), which takes the first of equally close visits, pick the
+# earliest.
+setorder(raw, person_id, measurement_date)
+pheno <- raw[, {
+  mid <- median(as.numeric(value_as_number))   # as.numeric: the same type in every group
+  closest <- which.min(abs(value_as_number - mid))
+  .(value = mid, meas_day = as.numeric(as.IDate(measurement_date[closest])))
+}, by = person_id]
 
 # ---- Step 2: plausibility bounds ---------------------------------------------------
 n_implausible <- pheno[value < LO | value > HI, .N]
@@ -75,7 +85,7 @@ pheno <- pheno[value >= LO & value <= HI]
 # person table has no row for them.
 pheno <- merge(pheno, person, by = "person_id", all.x = TRUE)
 pheno[, sex := ifelse(sex_at_birth %in% c("Male", "Female"), sex_at_birth, "other")]
-pheno[, age := 2026L - as.integer(year_of_birth)]     # NA when the birth year is missing
+pheno[, age := (meas_day - as.numeric(as.IDate(birth_date))) / 365.25]   # NA when the date of birth is missing
 
 # ---- Step 5: standardize -------------------------------------------------------------
 # z = (value - group mean) / group SD, with the group being the person's
@@ -96,7 +106,7 @@ pheno <- pheno[order(as.numeric(person_id))]          # sort by ID as a number
 out <- pheno[, .(person_id,
                  value = sprintf("%.1f", value),
                  value_z = ifelse(is.na(value_z), "", sprintf("%.4f", value_z)),
-                 age = ifelse(is.na(age), "", as.character(age)),
+                 age = ifelse(is.na(age), "", sprintf("%.1f", age)),
                  sex)]
 fwrite(out, "work/aou_pheno.tsv", sep = "\t", quote = FALSE)   # quote = FALSE: an empty cell stays empty, not ""
 writeLines(c(paste0("id=", PHENO), paste0("label=", LABEL), paste0("unit=", UNIT),
