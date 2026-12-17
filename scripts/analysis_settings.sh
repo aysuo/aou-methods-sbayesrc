@@ -43,7 +43,6 @@ export RATE2PQ="${RATE2PQ:-0.5}"
 
 # ---- Phenotype (step 04; the same menu as Session 1) ------------------------
 export PHENO="${PHENO:-height}"
-export SAMPLE_MOD="${SAMPLE_MOD:-1}"
 
 # ---- Evaluation (step 06) ----------------------------------------------------
 # Genetic-ancestry groups with fewer analysis rows than this are pooled
