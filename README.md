@@ -10,7 +10,7 @@ anything leaves). Each step is one script:
 
 | Step | What it does | Script |
 |---|---|---|
-| 0 | Check tools and settings; copy in GCTB | `scripts/00_setup.sh` |
+| 0 | Check tools and settings; copy in GCTB and Plink2 | `scripts/00_setup.sh` |
 | 1 | Check the inputs and look at them: height GWAS summary statistics, LD reference, annotations, genome-wide genotypes, ancestry and relatedness files, the pre-run full-length weights. Nothing is copied: the steps read them where they are, in the buckets mounted on your VM | `scripts/01_check_inputs.sh` |
 | 2 | Turn the summary statistics into GCTB's `.ma` format, and QC them as the SBayesRC authors' `tidy()` does | `scripts/02_format_sumstats.sh` |
 | 3 | Run SBayesRC (impute, then a short MCMC chain) in the background | `scripts/03_run_sbayesrc.sh` |
