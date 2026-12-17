@@ -80,9 +80,13 @@ removed <- list()          # check name -> number of SNPs it removed
 # packages. Everything is read as text first, then the number columns are
 # converted: anything unreadable ("NA", ".", junk) becomes NA, which check
 # 1 below then removes and counts.
-reader <- if (grepl("\\.gz$", sumstats_file)) list(cmd = paste("zcat", shQuote(sumstats_file))) else list(file = sumstats_file)
-ss <- pick_columns(do.call(fread, c(reader, list(colClasses = "character"))),
-                   COLUMN_NAMES, sumstats_file)
+if (grepl("\\.gz$", sumstats_file)) {
+  raw <- fread(cmd = paste("zcat", shQuote(sumstats_file)), colClasses = "character")
+} else {
+  raw <- fread(sumstats_file, colClasses = "character")
+}
+ss <- pick_columns(raw, COLUMN_NAMES, sumstats_file)
+
 n_in <- nrow(ss)
 for (col in c("freq", "b", "se", "p", "N")) {
   set(ss, j = col, value = suppressWarnings(as.numeric(ss[[col]])))
@@ -144,8 +148,7 @@ removed[[sprintf("5. N outside mean +/- %g SD (%s +/- %s)", N_SD_RANGE,
 ss <- ss[!out_n]
 
 # ---- 6. rate2pq: do b, se, N and freq fit together? ------------------------------------
-# For a standardized-ish trait, a SNP's summary statistics imply the
-# phenotypic variance:  var_y ~ 2 f (1 - f) (N se^2 + b^2).
+# A SNP's summary statistics imply the phenotypic variance:  var_y ~ 2 f (1 - f) (N se^2 + b^2).
 # Take the median of that over all SNPs as the best estimate of var_y, and
 # for each SNP the ratio  sqrt(2 f (1 - f) (N se^2 + b^2) / var_y).
 # It should be close to 1; SNPs outside 1 +/- RATE2PQ are dropped.
