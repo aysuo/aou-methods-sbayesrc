@@ -16,13 +16,13 @@
 #
 # UNCERTAINTY: a 95% bootstrap interval. Resample the group's people with
 # replacement BOOT_REPS times, recompute incremental R2 each time, and take
-# the 2.5th and 97.5th percentiles. Small groups get wide intervals: that is
-# the honest picture, not a bug.
+# the 2.5th and 97.5th percentiles.
 #
 # WHO IS IN THE ANALYSIS:
 #   * people with a PGI, a height, age, and recorded Male/Female sex at birth
 #   * NOT the people on All of Us's relatedness list. Dropping them leaves a
-#     set in which no two people are closely related, which OLS assumes.
+#     set in which no two people are closely related, which would not bias the 
+#     incremental-R^2 but it would invalidate the bootstraps.
 #   * grouped by All of Us's predicted genetic ancestry (ancestry_pred):
 #     afr, amr, eas, eur, mid, sas. These are groupings by genetic
 #     similarity to reference panels, not race or ethnicity.
@@ -53,13 +53,13 @@ GROUP_NAMES <- c(afr = "African", amr = "Admixed American", eas = "East Asian",
                  other = "smaller groups, pooled", all = "everyone")
 
 # ---- Read the inputs ------------------------------------------------------------
-# PGI scores: PLINK names each weight set's per-person sum <run>_SUM.
-scores <- fread("work/aou_pgi.sscore", colClasses = list(character = 1))
-setnames(scores, sub("^#", "", names(scores)))                 # "#IID" -> "IID"
-score_cols <- setdiff(grep("_SUM$", names(scores), value = TRUE), "NAMED_ALLELE_DOSAGE_SUM")
-score_names <- sub("_SUM$", "", score_cols)
-scores <- scores[, c("IID", score_cols), with = FALSE]
-setnames(scores, c("person_id", score_names))
+# PGIs: PLINK names each weight set's per-person sum <run>_SUM.
+PGIs <- fread("work/aou_pgi.sscore", colClasses = list(character = 1))
+setnames(PGIs, sub("^#", "", names(PGIs)))                 # "#IID" -> "IID"
+PGI_cols <- setdiff(grep("_SUM$", names(PGIs), value = TRUE), "NAMED_ALLELE_DOSAGE_SUM")
+PGI_names <- sub("_SUM$", "", PGI_cols)
+PGIs <- PGIs[, c("IID", PGI_cols), with = FALSE]
+setnames(PGIs, c("person_id", PGI_names))
 
 pheno <- fread("work/aou_pheno.tsv", colClasses = list(character = "person_id"))
 meta_lines <- readLines("work/pheno_meta.txt")
@@ -69,7 +69,7 @@ label <- meta[["label"]]
 # The two All of Us files, at the paths config.sh gives (ANC_FILE, REL_FILE).
 anc <- fread(Sys.getenv("ANC_FILE"), colClasses = "character")
 id_col <- if ("research_id" %in% names(anc)) "research_id" else names(anc)[1]
-anc <- anc[get(id_col) %in% scores$person_id]                   # only the people we scored
+anc <- anc[get(id_col) %in% PGIs$person_id]                   # only the people we scored
 # The PCs are ONE bracketed text string per person: "[-0.01, 0.02, ...]".
 # Remove the brackets, split at the commas, keep the first N_PCS numbers.
 pc_text <- strsplit(gsub("\\[|\\]", "", anc$pca_features), ",")
@@ -85,7 +85,7 @@ related <- sub("\t.*$", "", rel_lines)
 related <- related[grepl("^[0-9]+$", related)]
 
 # ---- Assemble the analysis rows -------------------------------------------------
-d <- merge(merge(scores, pheno, by = "person_id"), anc, by = "person_id")
+d <- merge(merge(PGIs, pheno, by = "person_id"), anc, by = "person_id")
 n_related <- sum(d$person_id %in% related)
 d <- d[!person_id %in% related]
 complete <- !is.na(d$value_z) & !is.na(d$age) & d$sex %in% c("Male", "Female")
@@ -208,14 +208,14 @@ shown <- groups[vapply(groups, function(g) any(vapply(results, function(r)
   r$group == g && !is.na(r$est), logical(1))), logical(1))]
 # A matrix: one row per PGI, one column per group, for barplot(beside = TRUE).
 get_val <- function(field) {
-  m <- matrix(NA_real_, length(score_names), length(shown), dimnames = list(score_names, shown))
+  m <- matrix(NA_real_, length(PGI_names), length(shown), dimnames = list(PGI_names, shown))
   for (r in results) if (r$group %in% shown) m[r$pgi, r$group] <- r[[field]]
   m
 }
 est <- get_val("est"); lo <- get_val("lo"); hi <- get_val("hi")
 png("results/aou_incr2_by_ancestry.png", width = 1200, height = 630, res = 150)
 par(mar = c(4.5, 4.5, 2.5, 1), family = "sans", col.axis = "#666666", fg = "#999999")
-x <- barplot(est, beside = TRUE, col = COLORS[score_names], border = "white",
+x <- barplot(est, beside = TRUE, col = COLORS[PGI_names], border = "white",
              ylim = c(0, max(hi, na.rm = TRUE) * 1.45), las = 1, ylab = "Incremental R-squared",
              names.arg = rep("", length(shown)), col.lab = "#191919")
 # The group labels, drawn one by one: barplot leaves out any label that would
@@ -224,13 +224,13 @@ mtext(shown, side = 1, at = colMeans(x), line = 0.4, cex = 0.75, col = "#666666"
 mtext(sub(" ", "\n", GROUP_NAMES[shown]), side = 1, at = colMeans(x), line = 1.15,
       padj = 1, cex = 0.7, col = "#666666")
 abline(h = pretty(c(0, max(hi, na.rm = TRUE))), col = "#e6e6e6", lwd = 0.8)
-barplot(est, beside = TRUE, col = COLORS[score_names], border = "white", add = TRUE,
+barplot(est, beside = TRUE, col = COLORS[PGI_names], border = "white", add = TRUE,
         axes = FALSE, names.arg = rep("", length(shown)))           # redraw bars over the grid
 arrows(x, lo, x, hi, angle = 90, code = 3, length = 0.03, col = "#191919", lwd = 1)
 title(main = sprintf("%s: PGI accuracy by genetic-ancestry group (unrelated people)", label),
       adj = 0, cex.main = 0.9, font.main = 1, col.main = "#191919")
 # The legend sits in the empty space at the top left (ylim leaves room).
-legend("topleft", legend = LABELS[score_names], fill = COLORS[score_names], border = "white",
+legend("topleft", legend = LABELS[PGI_names], fill = COLORS[PGI_names], border = "white",
        bty = "n", cex = 0.7, text.col = "#191919")
 invisible(dev.off())
 cat("\nWrote results/aou_pgi_evaluation.txt, results/aou_incr2_by_ancestry.tsv and .png\n")
